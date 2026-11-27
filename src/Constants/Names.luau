@@ -45,8 +45,8 @@ const Actions = table.freeze({
 })
 
 --- Persistence ---
-
---- Defaults for the `var` data store. Each one can be overridden with `ServerOptions.DataStore`.
+-- Defaults for the `var` data store. Each one can be overridden with `ServerOptions.DataStore`.
+-- To read values saved by Cmdr, pass the data store name "_package/eryn.io/Cmdr".
 const Persistence = table.freeze({
 	HISTORY_SETTING = "CMDR_COMMAND_HISTORY",
 	DATA_STORE = "MiCmdr",

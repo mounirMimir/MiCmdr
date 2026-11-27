@@ -1,15 +1,27 @@
 --!strict
------ Types -----
+--- Types ---
 export type Unlock = () -> ()
 export type Lock = () -> Unlock
 
------ Constants -----
+--- Constants ---
 const FIRST = 1
 
------ Mutex -----
 --[[
 	Returns a lock function. Calling it yields until the lock is free and returns the
-	function that releases it.
+	function that releases it. Each call to the returned factory makes an independent lock.
+
+	Waiters are served first-in, first-out, and the lock is handed directly to the next
+	waiter on release. Call the returned `Unlock` exactly once: a second call would hand
+	the lock to the next waiter while the first holder is not finished. If the code between
+	`lock()` and `unlock()` can error, release in a way that still runs (for example after
+	a `pcall`), or everyone queued behind it waits forever. Not re-entrant.
+
+	Example:
+
+		const lock = Mutex()
+		const unlock = lock() -- waits if someone else holds it
+		-- ... exclusive work ...
+		unlock()
 ]]
 return function(): Lock
 	const queue: { thread } = {}

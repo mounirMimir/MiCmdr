@@ -37,6 +37,7 @@ export type Runtime = Typedef.Runtime
 export type Transport = Typedef.Transport
 export type ServerTransport = Typedef.ServerTransport
 export type ClientTransport = Typedef.ClientTransport
+export type DataStoreOptions = Typedef.DataStoreOptions
 export type ServerOptions = Typedef.ServerOptions
 export type ClientOptions = Typedef.ClientOptions
 export type CmdrServer = Typedef.CmdrServer

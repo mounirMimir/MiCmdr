@@ -2,8 +2,8 @@
 -- Splits a `var` key into its modifiers: `$` = game-wide, `.` = not saved.
 
 ----- Dependencies -----
-const Names = require("../../Constants/Names")
 const Syntax = require("../../Constants/Syntax")
+const DataStore = require("../../Core/Util/DataStore")
 
 ----- Types -----
 export type ParsedKey = {
@@ -27,13 +27,14 @@ const StoredKey = {}
 function StoredKey.Parse(rawKey: string, executor: Player): ParsedKey
 	const withoutGameWide, gameWide = StripPrefix(rawKey, Syntax.StoredKeys.GAME_WIDE)
 	const key, unsaved = StripPrefix(withoutGameWide, Syntax.StoredKeys.UNSAVED)
-	const owner = if gameWide then Names.Persistence.VAR_GLOBAL_NAMESPACE else tostring(executor.UserId)
+	const settings = DataStore.GetSettings()
+	const owner = if gameWide then settings.GlobalNamespace else tostring(executor.UserId)
 
 	return {
 		Key = key,
 		GameWide = gameWide,
 		Saved = not unsaved,
-		Namespace = `{Names.Persistence.VAR_NAMESPACE_PREFIX}{owner}`,
+		Namespace = `{settings.KeyPrefix}{owner}`,
 	}
 end
 

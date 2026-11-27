@@ -20,6 +20,7 @@ type ServerOptions = ClientTypes.ServerOptions
 const RuntimeClass = require("./Core/Runtime")
 const ActiveRuntime = require("./Core/ActiveRuntime")
 const Manifest = require("./Core/Manifest")
+const DataStore = require("./Core/Util/DataStore")
 const RemoteTransport = require("./Transport/Remote")
 const BuiltInTypes = require("./Types")
 const Limits = require("./Constants/Limits")
@@ -51,6 +52,9 @@ function Server.Start(options: ServerOptions?): CmdrServer
 	if started then
 		Fail(Messages.Errors.ALREADY_STARTED(REALM))
 	end
+
+	-- Before anything can touch the data store, and before any side effects if the options are invalid.
+	DataStore.Configure(if options then options.DataStore else nil)
 
 	const runtime = RuntimeClass.new()
 	ActiveRuntime.Set(runtime)

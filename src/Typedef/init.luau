@@ -63,6 +63,7 @@ export type ServerInvokeHandler = Core.ServerInvokeHandler
 export type ClientEventHandler = Core.ClientEventHandler
 
 ----- Entry Points -----
+export type DataStoreOptions = Core.DataStoreOptions
 export type ServerOptions = Client.ServerOptions
 export type ClientOptions = Client.ClientOptions
 export type CmdrServer = Client.CmdrServer

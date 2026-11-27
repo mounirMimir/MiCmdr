@@ -342,6 +342,19 @@ export type InvokeRequest = {
 export type ServerInvokeHandler = (player: Player, request: InvokeRequest) -> string
 export type ClientEventHandler = (event: string, ...any) -> ()
 
+--[[
+	Settings for the data store behind the `var` commands. Every field is optional and falls
+	back to the default in `Names.Persistence`.
+	  - `Name`: the data store name.
+	  - `KeyPrefix`: prefix of the namespace of every key (default `var_`).
+	  - `GlobalNamespace`: namespace used by game-wide `$` keys (default `global`).
+]]
+export type DataStoreOptions = {
+	read Name: string?,
+	read KeyPrefix: string?,
+	read GlobalNamespace: string?,
+}
+
 export type ServerTransport<self = any> = {
 	read SetInvokeHandler: (self: self, handler: ServerInvokeHandler) -> (),
 	read FireClient: (self: self, player: Player, event: string, ...any) -> (),

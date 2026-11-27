@@ -19,6 +19,10 @@ const Errors = table.freeze({
 	INVALID_ARGUMENT = function(index: number, expected: string, got: string): string
 		return `Invalid argument #{index} ({expected} expected, got {got})`
 	end,
+	INVALID_DATA_STORE_OPTION = function(field: string, got: string): string
+		return `Invalid DataStore option "{field}" (non-empty string expected, got {got}).`
+	end,
+	DATA_STORE_CONFIGURED_TOO_LATE = "The data store settings cannot be changed after the data store has been used.",
 	INVALID_TYPE_NAME = function(name: string): string
 		return `Invalid type name "{name}", type names must be alphanumeric and start with a lowercase letter or digit.`
 	end,

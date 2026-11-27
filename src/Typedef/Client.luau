@@ -10,6 +10,7 @@ type Registry = Core.Registry
 type Dispatcher = Core.Dispatcher
 type Runtime = Core.Runtime
 type Transport = Core.Transport
+type DataStoreOptions = Core.DataStoreOptions
 type EventHandler = Core.EventHandler
 type LineOptions = Core.LineOptions
 type CommandContext = Core.CommandContext
@@ -19,6 +20,7 @@ type Value<T> = Fusion.Value<T>
 ----- Options -----
 export type ServerOptions = {
 	read Transport: Transport?,
+	read DataStore: DataStoreOptions?,
 }
 
 export type ClientOptions = {
@@ -33,7 +35,7 @@ export type ClientOptions = {
 
 --[[
 	The live, mutable form of ClientOptions the interface reads from.
-
+ 
 	### Fields
     - `Enabled` -
     - `ActivationUnlocksMouse` -
@@ -88,7 +90,7 @@ export type Line = {
 
 --[[
     Represents an autocomplete suggestion.
-
+ 
 	### Fields
     - `Typed` The text the user has already typed.
     - `Text` The complete suggested text.
