@@ -2,7 +2,7 @@
 -- Server-side text filtering for text broadcast to other players.
 
 ----- Services -----
-const TextService = game:GetService("TextService")
+const TextService = game:GetService "TextService"
 
 ----- TextFilter -----
 const TextFilter = {}

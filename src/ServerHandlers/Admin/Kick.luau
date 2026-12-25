@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Kick = require("../../Commands/Admin/Kick")
 const Responses = require("../../Constants/Responses")

@@ -1,11 +1,11 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Uptime = require("../../Commands/Debug/Uptime")
 const Limits = require("../../Constants/Limits")
 const Responses = require("../../Constants/Responses")
 
------ State -----
+----- variables -----
 const startTime = os.time()
 
 ----- Handler -----

@@ -1,6 +1,6 @@
 name = "mimir/micmdr"
-version = "1.0.0"
-description = "A strictly typed command console for Roblox with a Fusion interface, rewritten from Cmdr."
+version = "0.1.0-alpha.1"
+description = "A strictly typed command console for Roblox with a Vide interface, rewritten from Cmdr."
 authors = ["mimir"]
 repository = "https://github.com/mounirMimir/MiCmdr"
 license = "MIT"
@@ -27,7 +27,7 @@ rojo = { name = "pesde/rojo", version = "^7.5.1", target = "lune" }
 
 [dependencies]
 Signal = { name = "molyidev/signal", version = "^1.0.3" }
-Scythe = { wally = "synttx/scythe", version = "^1.2.2" }
+MiCleaner = { name = "mimir/micleaner", version = "^0.2.0-alpha.1" }
 MiEnum = { name = "mimir/mienum", version = "^0.1.4-rc.4" }
-MiRemoteFn = { name = "mimir/miremotefn", version = "^0.1.2-rc.1" }
-Fusion = { wally = "elttob/fusion", version = "^0.3.0" }
+MiRemoteFn = { name = "mimir/miremotefn", version = "^0.1.2-rc.3" }
+Vide = { name = "centau/vide", version = "^0.4.0" }

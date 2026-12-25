@@ -1,25 +1,17 @@
 --!strict
--- Server halves of the built-in commands. Requiring a module attaches its `Command.OnServer`
--- handler, so this is only ever required on the server (by Registry:RegisterDefaultCommands).
+const require = require
+const modules = script:QueryDescendants "ModuleScript"
 
------ Admin -----
-require("@self/Admin/Announce")
-require("@self/Admin/Ban")
-require("@self/Admin/GotoPlace")
-require("@self/Admin/Kick")
-require("@self/Admin/Kill")
-require("@self/Admin/Respawn")
-require("@self/Admin/Teleport")
-require("@self/Admin/Unban")
+table.sort(modules, function(a: ModuleScript, b: ModuleScript)
+	return a:GetFullName() < b:GetFullName()
+end)
 
------ Debug -----
-require("@self/Debug/Fetch")
-require("@self/Debug/GetPlayerPlaceInstance")
-require("@self/Debug/Position")
-require("@self/Debug/Uptime")
+for _, moduleScript in modules do
+	require(moduleScript)
+end
 
------ Utility -----
-require("@self/Utility/Var")
-require("@self/Utility/VarSet")
-
+--[[
+    Server halves of the built-in commands. Requiring a module attaches its `Command.OnServer`
+    handler, so this is only ever required on the server (by Registry:RegisterDefaultCommands).
+]]
 return nil

@@ -1,18 +1,10 @@
 --!strict
 ----- Services -----
-const ContextActionService = game:GetService("ContextActionService")
-const Players = game:GetService("Players")
-const TextChatService = game:GetService("TextChatService")
+const ContextActionService = game:GetService "ContextActionService"
+const Players = game:GetService "Players"
+const TextChatService = game:GetService "TextChatService"
 
------ Typedef -----
-const Core = require("../../Typedef/Core")
-type Registry = Core.Registry
-type CommandContext = Core.CommandContext
-
-type ChatBind = (message: TextChatMessage) -> ()
-type BindStore = { [EnumItem | Player]: string | ChatBind }
-
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -23,12 +15,21 @@ const Syntax = require("../../Constants/Syntax")
 const Theme = require("../../Constants/Theme")
 const CommandString = require("../../Core/Util/CommandString")
 
------ State -----
+----- Types -----
+const Core = require("../../Typedef/Core")
+type Registry = Core.Registry
+type CommandContext = Core.CommandContext
+
+type ChatBind = (message: TextChatMessage) -> ()
+type BindStore = { [EnumItem | Player]: string | ChatBind }
+
+----- variables -----
 local chatHelperInstalled = false
 
------ Functions -----
+----- Helpers -----
 const function GetBinds(registry: Registry): BindStore
-	return registry:GetStore(Names.Stores.BINDS) :: BindStore
+	-- Stores are `{ [any]: any }`, so the bind store's shape is up to this module.
+	return registry:GetStore(Names.Stores.BINDS)
 end
 
 const function InstallChatHelper(registry: Registry)
@@ -48,7 +49,7 @@ const function InstallChatHelper(registry: Registry)
 	end)
 end
 
-const function BindInput(context: CommandContext, input: EnumItem, commandString: string): string
+const function BindInput(context: CommandContext, input: Enum.KeyCode | Enum.UserInputType, commandString: string): string
 	const dispatcher = context.Cmdr.Dispatcher
 	const actionName = `{Names.Actions.BIND_PREFIX}{input}`
 
@@ -76,8 +77,8 @@ const function BindChat(context: CommandContext, player: Player, commandString: 
 	const dispatcher = context.Cmdr.Dispatcher
 
 	return function(message: TextChatMessage)
-		const chatCommand =
-			CommandString.RunEmbedded(dispatcher, CommandString.Substitute(commandString, { message.Text }))
+		-- The message comes from another player, so it must only ever be inserted as an argument.
+		const chatCommand = CommandString.RunEmbedded(dispatcher, commandString, { message.Text })
 		const result = dispatcher:EvaluateAndRun(chatCommand)
 		context:Reply(Responses.Utility.CHAT_BIND_OUTPUT(player.Name, chatCommand, result), Theme.Colors.BIND_OUTPUT)
 	end
@@ -100,11 +101,11 @@ const Arguments = Argument.Default(Types.String, "", {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Input = Input,
 	BoundCommand = BoundCommand,
 	Arguments = Arguments,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "bind",
 		Description = "Binds a command string to a key or mouse input, or to a player's chat messages with @player.",
 		Group = Groups.DEFAULT_UTIL,
@@ -131,5 +132,5 @@ return table.freeze({
 
 			return Responses.Utility.BOUND
 		end,
-	}),
-})
+	},
+}

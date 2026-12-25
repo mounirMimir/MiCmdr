@@ -1,8 +1,8 @@
 --!strict
 ----- Services -----
-const ContextActionService = game:GetService("ContextActionService")
+const ContextActionService = game:GetService "ContextActionService"
 
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -17,9 +17,9 @@ const Input = Argument.new(Types.UserInputOrPlayer, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Input = Input,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "unbind",
 		Description = "Unbinds an input previously bound with bind.",
 		Group = Groups.DEFAULT_UTIL,
@@ -39,5 +39,5 @@ return table.freeze({
 
 			return Responses.Utility.UNBOUND
 		end,
-	}),
-})
+	},
+}

@@ -2,26 +2,23 @@
 -- The autocomplete menu: a header with the argument name, type and description, followed by
 -- the suggestions. Typed characters are drawn over the suggestion in a highlight color.
 
------ Typedef -----
+----- Packages -----
+const Vide = require("../../../../roblox_packages/Vide")
+
+----- Shared -----
+const Names = require("../../../Constants/Names")
+const Syntax = require("../../../Constants/Syntax")
+const Theme = require("../../../Constants/Theme")
+const Text = require("../../../Core/Util/Text")
+const TrackLayout = require("../TrackLayout")
+
+----- Types -----
 const ClientTypes = require("../../../Typedef/Client")
 
 type ConsoleState = ClientTypes.ConsoleState
 type Suggestion = ClientTypes.Suggestion
 
------ Dependencies -----
-const Fusion = require("../../../../roblox_packages/Fusion")
-const Names = require("../../../Constants/Names")
-const Syntax = require("../../../Constants/Syntax")
-const Theme = require("../../../Constants/Theme")
-const Text = require("../../../Core/Util/Text")
-
-type Scope = Fusion.Scope<typeof(Fusion)>
-type Use = Fusion.Use
-
------ Constants -----
-const Children = Fusion.Children
-const Out = Fusion.Out
-
+----- CONFIG -----
 const Colors = Theme.Colors
 const Layout = Theme.Layout
 const Transparency = Theme.Transparency
@@ -35,7 +32,16 @@ const ITEM_PADDING = UDim.new(0, Layout.WINDOW_PADDING)
 const TITLE_ORDER = 1
 const TYPE_ORDER = 2
 
------ Functions -----
+----- Fn Refs -----
+const Create = Vide.create
+const Derive = Vide.derive
+
+----- Helpers -----
+-- Calling a source of an optional value directly is ambiguous to the type checker, because
+-- `nil` also fits the overload that sets it.
+const function Read(source: () -> string?): string?
+	return source()
+end
 
 --[[
     Splits a suggestion into two overlapping labels so the user's typed text
@@ -79,11 +85,9 @@ const function SuggestionWidth(suggestion: Suggestion): number
 end
 
 ----- Components -----
-const function Item(scope: Scope, state: ConsoleState, index: number, suggestion: Suggestion): Instance
-	const typedLabel, suggestLabel = SplitSuggestion(suggestion)
-
-	const function Label(text: string, color: Color3): Instance
-		return scope:New("TextLabel")({
+const function Item(state: ConsoleState, index: number, suggestion: () -> Suggestion): Frame
+	const function Label(color: Color3, text: () -> string): TextLabel
+		return Create "TextLabel" {
 			BackgroundTransparency = Transparency.INVISIBLE,
 			Size = UDim2.fromScale(FULL, FULL),
 			FontFace = Theme.Fonts.CODE,
@@ -91,56 +95,62 @@ const function Item(scope: Scope, state: ConsoleState, index: number, suggestion
 			TextColor3 = color,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Text = text,
-		})
+		}
 	end
 
-	return scope:New("Frame")({
+	return Create "Frame" {
 		LayoutOrder = index,
 		Size = UDim2.new(FULL, 0, 0, Layout.AUTOCOMPLETE_ITEM_HEIGHT),
 		BackgroundColor3 = Colors.AUTOCOMPLETE_BACKGROUND,
 		BorderSizePixel = NONE,
-		BackgroundTransparency = scope:Computed(function(use: Use): number
-			return if use(state.Autocomplete.Selected) == index
+		BackgroundTransparency = function(): number
+			return if state.Autocomplete.Selected() == index
 				then Transparency.ITEM_SELECTED
 				else Transparency.ITEM_IDLE
-		end),
+		end,
 
-		[Children] = {
-			scope:New("UIPadding")({ PaddingLeft = ITEM_PADDING }),
-			Label(typedLabel, Colors.TEXT_TYPED),
-			Label(suggestLabel, Colors.TEXT),
+		{
+			Create("UIPadding", { PaddingLeft = ITEM_PADDING }),
+			Label(Colors.TEXT_TYPED, function(): string
+				const typedLabel = SplitSuggestion(suggestion())
+				return typedLabel
+			end),
+			Label(Colors.TEXT, function(): string
+				const _, suggestLabel = SplitSuggestion(suggestion())
+				return suggestLabel
+			end),
 		},
-	})
+	}
 end
 
-const function Header(scope: Scope, state: ConsoleState, headerWidth: Fusion.Value<Vector2>): Instance
+const function Header(state: ConsoleState, headerWidth: Vide.Source<Vector2>): Frame
 	const autocomplete = state.Autocomplete
 
-	return scope:New("Frame")({
+	return Create "Frame" {
 		LayoutOrder = Layout.AUTOCOMPLETE_TITLE_ORDER,
 		Size = UDim2.new(FULL, 0, 0, Layout.AUTOCOMPLETE_TITLE_HEIGHT),
 		BackgroundColor3 = Colors.AUTOCOMPLETE_BACKGROUND,
 		BackgroundTransparency = Transparency.AUTOCOMPLETE_HEADER,
 		BorderSizePixel = NONE,
-		Visible = scope:Computed(function(use: Use): boolean
-			return use(autocomplete.Title) ~= nil
-		end),
+		Visible = function(): boolean
+			return Read(autocomplete.Title) ~= nil
+		end,
 
-		[Children] = {
-			scope:New("UIPadding")({ PaddingLeft = ITEM_PADDING }),
-			scope:New("Frame")({
+		{
+			Create("UIPadding", { PaddingLeft = ITEM_PADDING }),
+			Create "Frame" {
 				BackgroundTransparency = Transparency.INVISIBLE,
 				Size = UDim2.fromScale(0, FULL),
 				AutomaticSize = Enum.AutomaticSize.X,
-				[Out("AbsoluteSize")] = headerWidth,
+				TrackLayout("AbsoluteSize", headerWidth),
 
-				[Children] = {
-					scope:New("UIListLayout")({
+				{
+					Create "UIListLayout" {
 						FillDirection = Enum.FillDirection.Horizontal,
 						SortOrder = Enum.SortOrder.LayoutOrder,
 						VerticalAlignment = Enum.VerticalAlignment.Center,
-					}),
-					scope:New("TextLabel")({
+					},
+					Create "TextLabel" {
 						LayoutOrder = TITLE_ORDER,
 						BackgroundTransparency = Transparency.INVISIBLE,
 						Size = UDim2.fromScale(0, FULL),
@@ -148,11 +158,11 @@ const function Header(scope: Scope, state: ConsoleState, headerWidth: Fusion.Val
 						FontFace = Theme.Fonts.TITLE,
 						TextSize = Theme.TextSizes.TITLE,
 						TextColor3 = Colors.TEXT,
-						Text = scope:Computed(function(use: Use): string
-							return use(autocomplete.Title) or ""
-						end),
-					}),
-					scope:New("TextLabel")({
+						Text = function(): string
+							return Read(autocomplete.Title) or ""
+						end,
+					},
+					Create "TextLabel" {
 						LayoutOrder = TYPE_ORDER,
 						BackgroundTransparency = Transparency.INVISIBLE,
 						Size = UDim2.fromScale(0, FULL),
@@ -160,42 +170,42 @@ const function Header(scope: Scope, state: ConsoleState, headerWidth: Fusion.Val
 						FontFace = Theme.Fonts.TYPE,
 						TextSize = Theme.TextSizes.TYPE,
 						TextColor3 = Colors.TEXT,
-						Text = scope:Computed(function(use: Use): string
-							const typeName = use(autocomplete.TypeName)
+						Text = function(): string
+							const typeName = Read(autocomplete.TypeName)
 							return if typeName then `{TYPE_SEPARATOR}{Text.Capitalize(typeName)}` else ""
-						end),
-					}),
+						end,
+					},
 				},
-			}),
+			},
 		},
-	})
+	}
 end
 
-const function Description(scope: Scope, state: ConsoleState): Instance
+const function Description(state: ConsoleState): Frame
 	const autocomplete = state.Autocomplete
 
-	return scope:New("Frame")({
+	return Create "Frame" {
 		LayoutOrder = Layout.AUTOCOMPLETE_DESCRIPTION_ORDER,
 		Size = UDim2.fromScale(FULL, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Colors.AUTOCOMPLETE_BACKGROUND,
 		BackgroundTransparency = Transparency.AUTOCOMPLETE_HEADER,
 		BorderSizePixel = NONE,
-		Visible = scope:Computed(function(use: Use): boolean
-			const description = use(autocomplete.Description)
+		Visible = function(): boolean
+			const description = Read(autocomplete.Description)
 			return description ~= nil and description ~= ""
-		end),
+		end,
 
-		[Children] = {
-			scope:New("UIPadding")({
+		{
+			Create("UIPadding", {
 				PaddingLeft = ITEM_PADDING,
 				PaddingRight = ITEM_PADDING,
 				PaddingBottom = ITEM_PADDING,
 			}),
-			scope:New("UISizeConstraint")({
+			Create("UISizeConstraint", {
 				MaxSize = Vector2.new(math.huge, Layout.AUTOCOMPLETE_DESCRIPTION_MAX_HEIGHT),
 			}),
-			scope:New("TextLabel")({
+			Create "TextLabel" {
 				BackgroundTransparency = Transparency.INVISIBLE,
 				Size = UDim2.fromScale(FULL, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,
@@ -204,50 +214,50 @@ const function Description(scope: Scope, state: ConsoleState): Instance
 				TextWrapped = true,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				TextYAlignment = Enum.TextYAlignment.Top,
-				TextColor3 = scope:Computed(function(use: Use): Color3
-					return if use(autocomplete.Invalid) then Colors.TEXT_INVALID else Colors.TEXT
-				end),
-				Text = scope:Computed(function(use: Use): string
-					return use(autocomplete.Description) or ""
-				end),
-			}),
+				TextColor3 = function(): Color3
+					return if autocomplete.Invalid() then Colors.TEXT_INVALID else Colors.TEXT
+				end,
+				Text = function(): string
+					return Read(autocomplete.Description) or ""
+				end,
+			},
 		},
-	})
+	}
 end
 
 ----- AutoComplete -----
-return function(scope: Scope, state: ConsoleState): Instance
+return function(state: ConsoleState): ScrollingFrame
 	const autocomplete = state.Autocomplete
-	const contentSize = scope:Value(Vector2.zero)
-	const headerWidth = scope:Value(Vector2.zero)
+	const contentSize = Vide.source(Vector2.zero)
+	const headerWidth = Vide.source(Vector2.zero)
 
-	const position = scope:Computed(function(use: Use): UDim2
-		const entry = use(state.EntryPosition)
-		const x = entry.X + use(autocomplete.Column) * Layout.CHARACTER_WIDTH + Layout.AUTOCOMPLETE_HORIZONTAL_OFFSET
+	const position = Derive(function(): UDim2
+		const entry = state.EntryPosition()
+		const x = entry.X + autocomplete.Column() * Layout.CHARACTER_WIDTH + Layout.AUTOCOMPLETE_HORIZONTAL_OFFSET
 		return UDim2.fromOffset(x, entry.Y + Layout.AUTOCOMPLETE_VERTICAL_OFFSET)
 	end)
 
-	const width = scope:Computed(function(use: Use): number
-		local widest = math.max(Layout.AUTOCOMPLETE_MIN_WIDTH, use(headerWidth).X)
-		for _, suggestion in use(autocomplete.Items) do
+	const width = Derive(function(): number
+		local widest = math.max(Layout.AUTOCOMPLETE_MIN_WIDTH, headerWidth().X)
+		for _, suggestion in autocomplete.Items() do
 			widest = math.max(widest, SuggestionWidth(suggestion))
 		end
 		return widest
 	end)
 
-	const height = scope:Computed(function(use: Use): number
-		const top = use(position).Y.Offset
-		const available = use(state.ScreenSize).Y - top - Layout.AUTOCOMPLETE_BOTTOM_MARGIN
-		return math.max(0, math.min(use(contentSize).Y, available))
+	const height = Derive(function(): number
+		const top = position().Y.Offset
+		const available = state.ScreenSize().Y - top - Layout.AUTOCOMPLETE_BOTTOM_MARGIN
+		return math.max(0, math.min(contentSize().Y, available))
 	end)
 
-	return scope:New("ScrollingFrame")({
+	return Create "ScrollingFrame" {
 		Name = Names.Instances.AUTOCOMPLETE,
 		Visible = autocomplete.Visible,
 		Position = position,
-		Size = scope:Computed(function(use: Use): UDim2
-			return UDim2.fromOffset(use(width), use(height))
-		end),
+		Size = function(): UDim2
+			return UDim2.fromOffset(width(), height())
+		end,
 		BackgroundColor3 = Colors.AUTOCOMPLETE_BACKGROUND,
 		BackgroundTransparency = Transparency.AUTOCOMPLETE,
 		BorderSizePixel = NONE,
@@ -257,26 +267,24 @@ return function(scope: Scope, state: ConsoleState): Instance
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Selectable = false,
 		-- Keep the selected suggestion in view: the header sits above the items.
-		CanvasPosition = scope:Computed(function(use: Use): Vector2
+		-- Derived so manual scrolling is only overridden when the target actually moves.
+		CanvasPosition = Derive(function(): Vector2
 			const itemHeight = Layout.AUTOCOMPLETE_ITEM_HEIGHT
-			const headerHeight = use(contentSize).Y - #use(autocomplete.Items) * itemHeight
-			const selectedBottom = headerHeight + use(autocomplete.Selected) * itemHeight
-			return Vector2.new(0, math.max(0, selectedBottom - use(height)))
+			const headerHeight = contentSize().Y - #autocomplete.Items() * itemHeight
+			const selectedBottom = headerHeight + autocomplete.Selected() * itemHeight
+			return Vector2.new(0, math.max(0, selectedBottom - height()))
 		end),
 
-		[Children] = {
-			scope:New("UIListLayout")({
+		{
+			Create "UIListLayout" {
 				SortOrder = Enum.SortOrder.LayoutOrder,
-				[Out("AbsoluteContentSize")] = contentSize,
-			}),
-			Header(scope, state, headerWidth),
-			Description(scope, state),
-			scope:ForPairs(
-				autocomplete.Items,
-				function(_use: Use, itemScope: Scope, index: number, suggestion: Suggestion): (number, Instance)
-					return index, Item(itemScope, state, index, suggestion)
-				end
-			),
+				TrackLayout("AbsoluteContentSize", contentSize),
+			},
+			Header(state, headerWidth),
+			Description(state),
+			Vide.indexes(autocomplete.Items, function(suggestion: () -> Suggestion, index: number): Frame
+				return Item(state, index, suggestion)
+			end),
 		},
-	})
+	}
 end

@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -18,10 +18,10 @@ const List = Argument.new(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Index = Index,
 	List = List,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "pick",
 		Description = "Picks a value out of a comma-separated list.",
 		Group = Groups.DEFAULT_UTIL,
@@ -29,5 +29,5 @@ return table.freeze({
 		Client = function(context)
 			return string.split(context:Get(List), Syntax.Separators.LIST)[context:Get(Index)] or ""
 		end,
-	}),
-})
+	},
+}

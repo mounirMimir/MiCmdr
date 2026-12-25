@@ -1,14 +1,14 @@
 --!strict
 ----- Services -----
-const Players = game:GetService("Players")
+const Players = game:GetService "Players"
 
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Groups = require("../../Constants/Groups")
 
 ----- Command -----
-return table.freeze({
-	Command = Command.new({
+return table.freeze {
+	Command = Command.new {
 		Name = "hover",
 		Description = "Returns the name of the player you are hovering over.",
 		Group = Groups.DEFAULT_UTIL,
@@ -18,9 +18,9 @@ return table.freeze({
 				return ""
 			end
 
-			const model = target:FindFirstAncestorOfClass("Model")
+			const model = target:FindFirstAncestorOfClass "Model"
 			const player = if model then Players:GetPlayerFromCharacter(model) else nil
 			return if player then `{player.DisplayName} @({player.Name})` else ""
 		end,
-	}),
-})
+	},
+}

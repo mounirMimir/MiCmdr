@@ -1,11 +1,7 @@
 --!strict
 -- Every built-in argument type, exposed as `MiCmdr.Types`.
 
------ Typedef -----
-const Core = require("./Typedef/Core")
-type AnyType = Core.AnyType
-
------ Dependencies -----
+----- Shared -----
 const Type = require("./Core/Type")
 const Syntax = require("./Constants/Syntax")
 const Primitives = require("@self/Primitives")
@@ -16,9 +12,13 @@ const VectorTypes = require("@self/Vector")
 const DurationTypes = require("@self/Duration")
 const MiscTypes = require("@self/Misc")
 
+----- Types -----
+const Core = require("./Typedef/Core")
+type AnyType = Core.AnyType
+
 export type MathOperation = MiscTypes.MathOperation
 
------ Constants -----
+----- CONFIG -----
 const Prefixes = Syntax.TypePrefixes
 
 ----- Prefixes -----
@@ -41,8 +41,8 @@ const PlayerOrPosition =
 -- `@name` switches an input argument to a player (chat binds).
 const UserInputOrPlayer = Type.Union("userInputOrPlayer", MiscTypes.UserInput, Prefixes.PLAYER, PlayerTypes.Player)
 
------ Types -----
-const Types = table.freeze({
+----- Type Definitions -----
+const Types = table.freeze {
 	String = Primitives.String,
 	Strings = Primitives.Strings,
 	Number = Primitives.Number,
@@ -105,11 +105,11 @@ const Types = table.freeze({
 
 	PlayerOrPosition = PlayerOrPosition,
 	UserInputOrPlayer = UserInputOrPlayer,
-})
+}
 
 ----- All -----
 -- Registered on both realms at start-up so aliases and `help` can refer to them by name.
-const All: { AnyType } = table.freeze({
+const All: { AnyType } = table.freeze {
 	Types.String,
 	Types.Strings,
 	Types.Number,
@@ -165,10 +165,10 @@ const All: { AnyType } = table.freeze({
 	Types.TypeNames,
 	Types.PlayerOrPosition,
 	Types.UserInputOrPlayer,
-})
+}
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	Types = Types,
 	All = All,
-})
+}

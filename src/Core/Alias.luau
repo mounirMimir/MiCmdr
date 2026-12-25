@@ -2,17 +2,7 @@
 -- Builds commands at runtime from alias strings, as used by the `alias` command:
 --   alias "name|Description" command $1{type|Name|Description} && other $2{type?|Name}
 
------ Typedef -----
-const Core = require("../Typedef/Core")
-
-type AnyCommand = Core.AnyCommand
-type ArgumentDefinition = Core.ArgumentDefinition
-type ArgumentKey = Core.ArgumentKey
-type CommandContext = Core.CommandContext
-type CommandDefinition = Core.CommandDefinition
-type Registry = Core.Registry
-
------ Dependencies -----
+----- Shared -----
 const Enums = require("../Enums")
 const Groups = require("../Constants/Groups")
 const Messages = require("../Constants/Messages")
@@ -21,7 +11,18 @@ const Text = require("./Util/Text")
 const Tokenizer = require("./Util/Tokenizer")
 const CommandString = require("./Util/CommandString")
 
------ Constants -----
+----- Types -----
+const Core = require("../Typedef/Core")
+
+type AnyCommand = Core.AnyCommand
+type ArgumentDefinition = Core.ArgumentDefinition
+type ArgumentKey = Core.ArgumentKey
+type ArgumentSlot = Core.ArgumentSlot
+type CommandContext = Core.CommandContext
+type CommandDefinition = Core.CommandDefinition
+type Registry = Core.Registry
+
+----- CONFIG -----
 const Embedding = Syntax.Embedding
 const ALIAS_SEPARATOR = Syntax.Separators.ALIAS
 const DEFAULT_TYPE = "string"
@@ -34,7 +35,7 @@ const OPTION_TYPE = 1
 const OPTION_NAME = 2
 const OPTION_DESCRIPTION = 3
 
------ Functions -----
+----- Helpers -----
 const function ParseTypeOption(option: string?): (string, boolean)
 	if option == nil then
 		return DEFAULT_TYPE, false
@@ -51,8 +52,8 @@ end
 const function ParseArguments(
 	registry: Registry,
 	commandString: string
-): ({ ArgumentDefinition }?, string?)
-	const arguments: { ArgumentDefinition } = {}
+): ({ ArgumentSlot }?, string?)
+	const arguments: { ArgumentSlot } = {}
 	const seen: { [string]: true } = {}
 
 	for index in string.gmatch(commandString, Embedding.ALIAS_ARGUMENT_PATTERN) do
@@ -72,14 +73,15 @@ const function ParseArguments(
 			return nil, Messages.Feedback.UNKNOWN_ALIAS_TYPE(typeExpression, index)
 		end
 
-		table.insert(arguments, {
+		const definition: ArgumentDefinition = {
 			Kind = if optional then Enums.ArgumentKind.Optional else Enums.ArgumentKind.Required,
 			Type = argumentType,
 			Name = options[OPTION_NAME] or `{UNNAMED_ARGUMENT} {index}`,
 			Description = options[OPTION_DESCRIPTION] or "",
 			Default = nil,
 			Guards = {},
-		})
+		}
+		table.insert(arguments, definition)
 	end
 
 	return arguments, nil
@@ -101,8 +103,9 @@ function Alias.Create(registry: Registry, name: string, commandString: string): 
 	end
 
 	const keys: { ArgumentKey } = {}
-	for _ in arguments :: { ArgumentDefinition } do
-		table.insert(keys, table.freeze({ __ArgumentKey = true }))
+	for _ = 1, #arguments do
+		const key: ArgumentKey = { _ArgumentKey = true }
+		table.insert(keys, table.freeze(key))
 	end
 
 	const definition: CommandDefinition = {
@@ -115,10 +118,8 @@ function Alias.Create(registry: Registry, name: string, commandString: string): 
 		ArgumentKeys = keys,
 		Guards = {},
 		ClientRun = function(context: CommandContext): string?
-			return CommandString.Run(
-				context.Cmdr.Dispatcher,
-				CommandString.Substitute(encoded, context.RawArguments)
-			)
+			-- Not `Substitute`: that would run operators and embeds typed into the arguments.
+			return CommandString.Run(context.Cmdr.Dispatcher, encoded, context.RawArguments)
 		end,
 		ServerRun = nil,
 		Data = nil,

@@ -1,11 +1,11 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Groups = require("../../Constants/Groups")
 
 ----- Command -----
-return table.freeze({
-	Command = Command.new({
+return table.freeze {
+	Command = Command.new {
 		Name = "clear",
 		Description = "Clear all lines above the entry line of the console.",
 		Group = Groups.DEFAULT_UTIL,
@@ -16,5 +16,5 @@ return table.freeze({
 			end
 			return ""
 		end,
-	}),
-})
+	},
+}

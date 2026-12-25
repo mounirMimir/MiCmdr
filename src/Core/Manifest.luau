@@ -5,13 +5,14 @@
 -- default commands, then custom commands.
 
 ----- Services -----
-const ReplicatedStorage = game:GetService("ReplicatedStorage")
-const RunService = game:GetService("RunService")
+const ReplicatedStorage = game:GetService "ReplicatedStorage"
+const RunService = game:GetService "RunService"
 
------ Dependencies -----
+----- Shared -----
 const Limits = require("../Constants/Limits")
 const Messages = require("../Constants/Messages")
 const Names = require("../Constants/Names")
+const Log = require("./Util/Log")
 
 ----- Types -----
 export type ModuleObserver = (module: ModuleScript) -> ()
@@ -24,48 +25,50 @@ export type ManifestObservers = {
 	read OnCommandModule: ModuleObserver,
 }
 
------ Constants -----
+----- CONFIG -----
 const Instances = Names.Instances
 const ERROR_LEVEL = Limits.CALLER_ERROR_LEVEL
-const FOLDER_ORDER = table.freeze({
+const FOLDER_ORDER = table.freeze {
 	Instances.MANIFEST_HOOKS,
 	Instances.MANIFEST_TYPES,
 	Instances.MANIFEST_DEFAULT_COMMANDS,
 	Instances.MANIFEST_COMMANDS,
-})
+}
 
------ State -----
+----- variables -----
 local root: Folder? = nil
 
------ Functions -----
+----- Helpers -----
+const function CreateRoot(): Folder
+	const created = Instance.new "Folder"
+	created.Name = Instances.MANIFEST
+
+	for _, folderName in FOLDER_ORDER do
+		const folder = Instance.new "Folder"
+		folder.Name = folderName
+		folder.Parent = created
+	end
+
+	created.Parent = ReplicatedStorage
+	root = created
+	return created
+end
+
 const function GetServerFolder(name: string): Folder
 	if not RunService:IsServer() then
-		error(`{Names.LOG_PREFIX} {Messages.Errors.SERVER_ONLY("Manifest publishing")}`, ERROR_LEVEL)
+		Log.Fail(Messages.Errors.SERVER_ONLY "Manifest publishing", ERROR_LEVEL)
 	end
 
-	local manifest = root
-	if manifest == nil then
-		const created = Instance.new("Folder")
-		created.Name = Instances.MANIFEST
-
-		for _, folderName in FOLDER_ORDER do
-			const folder = Instance.new("Folder")
-			folder.Name = folderName
-			folder.Parent = created
-		end
-
-		created.Parent = ReplicatedStorage
-		root = created
-		manifest = created
-	end
-
-	return (manifest :: Folder):FindFirstChild(name) :: Folder
+	const manifest = root or CreateRoot()
+	const folder = manifest:FindFirstChild(name)
+	assert(folder and folder:IsA "Folder", Log.Expected("Folder", folder))
+	return folder
 end
 
 const function ResolveModule(value: ObjectValue, callback: ModuleObserver)
 	const function TryResolve(): boolean
 		const target = value.Value
-		if target and target:IsA("ModuleScript") then
+		if target and target:IsA "ModuleScript" then
 			callback(target)
 			return true
 		end
@@ -87,7 +90,7 @@ end
 
 const function ObserveModules(folder: Instance, callback: ModuleObserver)
 	const function Handle(child: Instance)
-		if child:IsA("ObjectValue") then
+		if child:IsA "ObjectValue" then
 			ResolveModule(child, callback)
 		end
 	end
@@ -100,7 +103,7 @@ end
 
 const function ObserveNames(folder: Instance, callback: NameObserver)
 	const function Handle(child: Instance)
-		if child:IsA("StringValue") then
+		if child:IsA "StringValue" then
 			callback(child.Value)
 		end
 	end
@@ -124,18 +127,18 @@ end
 
 function Manifest.PublishModule(folderName: string, module: ModuleScript)
 	if not module:IsDescendantOf(ReplicatedStorage) then
-		warn(`{Names.LOG_PREFIX} {Messages.Errors.MODULE_NOT_REPLICATED(module:GetFullName())}`)
+		Log.Warn(Messages.Errors.MODULE_NOT_REPLICATED(module:GetFullName()))
 		return
 	end
 
 	const folder = GetServerFolder(folderName)
 	for _, child in folder:GetChildren() do
-		if child:IsA("ObjectValue") and child.Value == module then
+		if child:IsA "ObjectValue" and child.Value == module then
 			return
 		end
 	end
 
-	const value = Instance.new("ObjectValue")
+	const value = Instance.new "ObjectValue"
 	value.Name = module.Name
 	value.Value = module
 	value.Parent = folder
@@ -147,7 +150,7 @@ function Manifest.PublishDefaultCommand(commandName: string)
 		return
 	end
 
-	const value = Instance.new("StringValue")
+	const value = Instance.new "StringValue"
 	value.Name = commandName
 	value.Value = commandName
 	value.Parent = folder

@@ -1,8 +1,8 @@
 --!strict
 ----- Services -----
-const TeleportService = game:GetService("TeleportService")
+const TeleportService = game:GetService "TeleportService"
 
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const GotoPlace = require("../../Commands/Admin/GotoPlace")
 const Responses = require("../../Constants/Responses")
@@ -17,7 +17,7 @@ return Command.OnServer(GotoPlace.Command, function(context)
 
 	const success, reason = pcall(function()
 		if jobId then
-			const options = Instance.new("TeleportOptions")
+			const options = Instance.new "TeleportOptions"
 			options.ServerInstanceId = jobId
 			TeleportService:TeleportAsync(placeId, players, options)
 		else

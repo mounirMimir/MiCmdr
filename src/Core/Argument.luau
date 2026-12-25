@@ -3,11 +3,14 @@
 --   const Players = Argument.new(Types.Players, { Name = "Players" })
 --   ... context:Get(Players) -- { Player }
 
------ Typedef -----
+----- Shared -----
+const Enums = require("../Enums")
+
+----- Types -----
 const Core = require("../Typedef/Core")
 
 type Argument<T> = Core.Argument<T>
-type ArgumentType<T> = Core.ArgumentType<T>
+type ArgumentType<T, P> = Core.ArgumentType<T, P>
 type ArgumentOptions<T> = Core.ArgumentOptions<T>
 type ArgumentKey = Core.ArgumentKey
 type ArgumentKind = Core.ArgumentKind
@@ -15,51 +18,56 @@ type ArgumentSlot = Core.ArgumentSlot
 type AnyType = Core.AnyType
 type DynamicArgumentResolver = Core.DynamicArgumentResolver
 
--- The runtime shape: the public handle plus the slot `Command.new` copies into the definition.
-export type ArgumentInternal = Argument<any> & {
-	read _Slot: ArgumentSlot,
-}
-
 export type ArgumentClass = {
-	read new: <T>(argumentType: ArgumentType<T>, options: ArgumentOptions<T>) -> Argument<T>,
-	read Optional: <T>(argumentType: ArgumentType<T>, options: ArgumentOptions<T>) -> Argument<T?>,
-	read Default: <T>(argumentType: ArgumentType<T>, default: T, options: ArgumentOptions<T>) -> Argument<T>,
+	read new: <T, P>(argumentType: ArgumentType<T, P>, options: ArgumentOptions<P>) -> Argument<P>,
+	read Optional: <T, P>(argumentType: ArgumentType<T, P>, options: ArgumentOptions<P>) -> Argument<P?>,
+	read Default: <T, P>(argumentType: ArgumentType<T, P>, default: P, options: ArgumentOptions<P>) -> Argument<P>,
 	read Dynamic: (name: string, resolver: DynamicArgumentResolver) -> Argument<unknown>,
+	-- Internal: the slot `Command.new` copies into the definition, or nil if `argument` is not a handle.
+	read _SlotOf: (argument: Argument<any>) -> ArgumentSlot?,
 }
 
------ Dependencies -----
-const Enums = require("../Enums")
+----- variables -----
+-- Each handle's slot, kept off the public handle so `Command.new` can read it without a cast.
+const slots: { [Argument<any>]: ArgumentSlot } = {}
+setmetatable(slots, { __mode = "k" })
 
------ Functions -----
+----- Helpers -----
 const function NeverCalled(): any
 	return nil
 end
 
 const function NewKey(): ArgumentKey
-	return table.freeze({ __ArgumentKey = true })
+	const key: ArgumentKey = { _ArgumentKey = true }
+	return table.freeze(key)
+end
+
+const function NewHandle(name: string, slot: ArgumentSlot): Argument<any>
+	const handle = table.freeze {
+		Key = NewKey(),
+		Name = name,
+		_Value = NeverCalled,
+	}
+	slots[handle] = slot
+	return handle
 end
 
 const function Create(
 	kind: ArgumentKind,
-	argumentType: ArgumentType<any>,
+	argumentType: ArgumentType<any, any>,
 	default: any,
 	options: ArgumentOptions<any>
-): ArgumentInternal
+): Argument<any>
 	-- Every ArgumentType at runtime is a full TypeDefinition.
-	const fullType = argumentType
+	const fullType = argumentType :: AnyType
 
-	return table.freeze({
-		Key = NewKey(),
+	return NewHandle(options.Name, {
+		Kind = kind,
+		Type = fullType,
 		Name = options.Name,
-		__Value = NeverCalled,
-		_Slot = {
-			Kind = kind,
-			Type = fullType,
-			Name = options.Name,
-			Description = options.Description or "",
-			Default = default,
-			Guards = if options.Guards then table.clone(options.Guards) else {},
-		},
+		Description = options.Description or "",
+		Default = default,
+		Guards = if options.Guards then table.clone(options.Guards) else {},
 	})
 end
 
@@ -82,12 +90,11 @@ const ArgumentClass: ArgumentClass = {
 
 	-- An argument whose type is decided while parsing, from the arguments before it.
 	Dynamic = function(name, resolver)
-		return table.freeze({
-			Key = NewKey(),
-			Name = name,
-			__Value = NeverCalled,
-			_Slot = resolver,
-		})
+		return NewHandle(name, resolver)
+	end,
+
+	_SlotOf = function(argument)
+		return slots[argument]
 	end,
 }
 

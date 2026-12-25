@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const VarSet = require("../../Commands/Utility/VarSet")
 const StoredKey = require("../../Commands/Shared/StoredKey")

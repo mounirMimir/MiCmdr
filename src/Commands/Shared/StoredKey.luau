@@ -1,7 +1,7 @@
 --!strict
 -- Splits a `var` key into its modifiers: `$` = game-wide, `.` = not saved.
 
------ Dependencies -----
+----- Shared -----
 const Syntax = require("../../Constants/Syntax")
 const DataStore = require("../../Core/Util/DataStore")
 
@@ -13,7 +13,7 @@ export type ParsedKey = {
 	read Namespace: string,
 }
 
------ Functions -----
+----- Helpers -----
 const function StripPrefix(text: string, prefix: string): (string, boolean)
 	if string.sub(text, 1, #prefix) == prefix then
 		return string.sub(text, #prefix + 1), true

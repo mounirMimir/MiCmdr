@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -18,14 +18,14 @@ const Reason = Argument.Default(Types.String, Responses.Admin.NO_REASON, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Players = Players,
 	Reason = Reason,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "kick",
 		Aliases = { "boot" },
 		Description = "Kicks a player or set of players.",
 		Group = Groups.DEFAULT_ADMIN,
 		Arguments = { Players, Reason },
-	}),
-})
+	},
+}

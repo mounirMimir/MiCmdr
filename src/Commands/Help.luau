@@ -1,10 +1,5 @@
 --!strict
------ Typedef -----
-const Core = require("../Typedef/Core")
-type CommandContext = Core.CommandContext
-type CommandDefinition = Core.CommandDefinition
-
------ Dependencies -----
+----- Shared -----
 const Command = require("../Core/Command")
 const Argument = require("../Core/Argument")
 const Types = require("../Types").Types
@@ -13,10 +8,15 @@ const Groups = require("../Constants/Groups")
 const Responses = require("../Constants/Responses")
 const Theme = require("../Constants/Theme")
 
------ Constants -----
+----- Types -----
+const Core = require("../Typedef/Core")
+type CommandContext = Core.CommandContext
+type CommandDefinition = Core.CommandDefinition
+
+----- CONFIG -----
 const Help = Responses.Help
 
------ Functions -----
+----- Helpers -----
 const function SortByGroup(a: CommandDefinition, b: CommandDefinition): boolean
 	if a.Group ~= b.Group then
 		return a.Group < b.Group
@@ -74,12 +74,13 @@ end
 const CommandName = Argument.Optional(Types.Command, {
 	Name = "Command",
 	Description = "The command to view information on.",
+	Guards = {},
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	CommandName = CommandName,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "help",
 		Aliases = { "cmds", "commands" },
 		Description = "Displays a list of all commands, or inspects one command.",
@@ -95,5 +96,5 @@ return table.freeze({
 			end
 			return ""
 		end,
-	}),
-})
+	},
+}

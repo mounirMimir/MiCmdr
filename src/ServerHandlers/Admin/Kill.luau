@@ -1,10 +1,10 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Kill = require("../../Commands/Admin/Kill")
 const Responses = require("../../Constants/Responses")
 
------ Constants -----
+----- CONFIG -----
 const DEAD = 0
 
 ----- Handler -----
@@ -13,7 +13,7 @@ return Command.OnServer(Kill.Command, function(context)
 
 	for _, player in players do
 		const character = player.Character
-		const humanoid = if character then character:FindFirstChildWhichIsA("Humanoid") else nil
+		const humanoid = if character then character:FindFirstChildWhichIsA "Humanoid" else nil
 		if humanoid then
 			humanoid.Health = DEAD
 		end

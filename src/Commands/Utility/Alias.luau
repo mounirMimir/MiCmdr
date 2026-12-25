@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -19,10 +19,10 @@ const CommandString = Argument.new(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Name = Name,
 	CommandString = CommandString,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "alias",
 		Description = "Creates a new, single command out of a command and given arguments.",
 		Group = Groups.DEFAULT_UTIL,
@@ -38,5 +38,5 @@ return table.freeze({
 			registry:RegisterCommand(command, true)
 			return Messages.Feedback.ALIAS_CREATED(name)
 		end,
-	}),
-})
+	},
+}

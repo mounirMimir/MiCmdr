@@ -1,6 +1,5 @@
 --!strict
---- Types ---
-
+----- Type Definitions -----
 --[[
 	The search function returned by `Fuzzy.Named`: takes the query text and an optional
 	`matchStart` flag (only names that start with the query) and returns the matching
@@ -24,14 +23,13 @@ type Match<V> = {
 	Length: number,
 }
 
---- Constants ---
+----- CONFIG -----
 const EXACT_PRIORITY = 0
 const PREFIX_PRIORITY = 1
 const PLAIN_FIND = true
 const FIRST_CHARACTER = 1
 
---- Functions ---
-
+----- Helpers -----
 --[[
 	Comparator for `table.sort`: returns true when match `a` should come before match `b`.
 

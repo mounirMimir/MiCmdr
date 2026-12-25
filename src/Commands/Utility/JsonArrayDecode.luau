@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -13,9 +13,9 @@ const Json = Argument.new(Types.Json, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Json = Json,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "json-array-decode",
 		Description = "Decodes a JSON Array into a comma-separated list.",
 		Group = Groups.DEFAULT_UTIL,
@@ -27,10 +27,10 @@ return table.freeze({
 			end
 
 			const items: { string } = {}
-			for index, item in value :: { any } do
+			for index, item in value do
 				items[index] = tostring(item)
 			end
 			return table.concat(items, Syntax.Separators.LIST)
 		end,
-	}),
-})
+	},
+}

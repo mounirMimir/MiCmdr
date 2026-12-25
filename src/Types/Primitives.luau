@@ -1,18 +1,20 @@
 --!strict
------ Typedef -----
-const Core = require("../Typedef/Core")
-type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
-
------ Dependencies -----
+----- Shared -----
 const Type = require("../Core/Type")
+const Log = require("../Core/Util/Log")
 const Limits = require("../Constants/Limits")
 const Messages = require("../Constants/Messages")
 
------ Constants -----
-const TRUTHY_VALUES = table.freeze({ "true", "t", "yes", "y", "on", "enable", "enabled", "1", "+" })
-const FALSY_VALUES = table.freeze({ "false", "f", "no", "n", "off", "disable", "disabled", "0", "-" })
+----- Types -----
+const Core = require("../Typedef/Core")
+type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
 
------ Functions -----
+----- CONFIG -----
+const UNVALIDATED_NUMBER = Log.Format(Messages.Errors.UNVALIDATED_PARSE "number")
+const TRUTHY_VALUES = table.freeze { "true", "t", "yes", "y", "on", "enable", "enabled", "1", "+" }
+const FALSY_VALUES = table.freeze { "false", "f", "no", "n", "off", "disable", "disabled", "0", "-" }
+
+----- Helpers -----
 const function ToNumber(text: string, _executor: Player): number?
 	return tonumber(text)
 end
@@ -21,8 +23,10 @@ const function IsWhole(value: number): boolean
 	return value == math.floor(value)
 end
 
+-- Validate rejected nil, so Parse only ever sees a number.
 const function UnwrapNumber(value: number?): number
-	return value :: number
+	assert(value, UNVALIDATED_NUMBER)
+	return value
 end
 
 const function NumberType(
@@ -53,7 +57,7 @@ end
 const TRUTHY = ToSet(TRUTHY_VALUES)
 const FALSY = ToSet(FALSY_VALUES)
 
------ Types -----
+----- Type Definitions -----
 const String: TypeDefinition<string, string> = Type.Define("string", {
 	Transform = Type.Identity,
 	Parse = function(value: string): string
@@ -96,7 +100,7 @@ const Boolean: TypeDefinition<string, boolean> = Type.Define("boolean", {
 })
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	String = String,
 	Strings = Type.Listable("strings", String),
 	Number = Number,
@@ -113,4 +117,4 @@ return table.freeze({
 	Digits = Type.Listable("digits", Digit),
 	Boolean = Boolean,
 	Booleans = Type.Listable("booleans", Boolean),
-})
+}

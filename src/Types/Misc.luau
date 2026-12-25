@@ -2,19 +2,9 @@
 -- Text-shaped types (json, url, storedKey) and lookups (mathOperator, userInput, command, type).
 
 ----- Services -----
-const HttpService = game:GetService("HttpService")
+const HttpService = game:GetService "HttpService"
 
------ Typedef -----
-const Core = require("../Typedef/Core")
-type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
-type AutocompleteOptions = Core.AutocompleteOptions
-
-export type MathOperation = {
-	read Name: string,
-	read Perform: (a: number, b: number) -> number,
-}
-
------ Dependencies -----
+----- Shared -----
 const Type = require("../Core/Type")
 const ActiveRuntime = require("../Core/ActiveRuntime")
 const Fuzzy = require("../Core/Util/Fuzzy")
@@ -22,8 +12,19 @@ const Messages = require("../Constants/Messages")
 const Names = require("../Constants/Names")
 const Patterns = require("../Constants/Patterns")
 
------ Constants -----
-const MATH_OPERATIONS: { read MathOperation } = table.freeze({
+----- Types -----
+const Core = require("../Typedef/Core")
+type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
+type AutocompleteOptions = Core.AutocompleteOptions
+type UserInput = Enum.KeyCode | Enum.UserInputType
+
+export type MathOperation = {
+	read Name: string,
+	read Perform: (a: number, b: number) -> number,
+}
+
+----- CONFIG -----
+const MATH_OPERATIONS: { read MathOperation } = table.freeze {
 	{
 		Name = "+",
 		Perform = function(a: number, b: number): number
@@ -60,9 +61,9 @@ const MATH_OPERATIONS: { read MathOperation } = table.freeze({
 			return a % b
 		end,
 	},
-})
+}
 
-const USER_INPUTS: { EnumItem } = {}
+const USER_INPUTS: { UserInput } = {}
 for _, item in Enum.UserInputType:GetEnumItems() do
 	table.insert(USER_INPUTS, item)
 end
@@ -71,7 +72,9 @@ for _, item in Enum.KeyCode:GetEnumItems() do
 end
 table.freeze(USER_INPUTS)
 
------ Functions -----
+----- Helpers -----
+const FindUserInputs = Fuzzy.Named(USER_INPUTS, Fuzzy.EnumItemName)
+
 const function Identity(value: string): string
 	return value
 end
@@ -97,7 +100,7 @@ const function MatchesStoredKey(text: string): boolean
 	return false
 end
 
------ Types -----
+----- Type Definitions -----
 const JsonType: TypeDefinition<string, any> = Type.Define("json", {
 	Transform = Type.Identity,
 	Validate = function(text: string): (boolean, string?)
@@ -140,17 +143,17 @@ const MathOperatorType: TypeDefinition<{ MathOperation }, MathOperation> = Type.
 	end
 )
 
-const UserInputType: TypeDefinition<{ EnumItem }, EnumItem> = Type.Define("userInput", {
-	Transform = function(text: string, _executor: Player): { EnumItem }
-		return Fuzzy.Named(USER_INPUTS, Fuzzy.EnumItemName)(text)
+const UserInputType: TypeDefinition<{ UserInput }, UserInput> = Type.Define("userInput", {
+	Transform = function(text: string, _executor: Player): { UserInput }
+		return FindUserInputs(text)
 	end,
-	Validate = function(items: { EnumItem }): (boolean, string?)
+	Validate = function(items: { UserInput }): (boolean, string?)
 		return Type.HasAny(items), Messages.Validation.NO_INPUT
 	end,
-	Autocomplete = function(items: { EnumItem }): ({ string }, AutocompleteOptions?)
+	Autocomplete = function(items: { UserInput }): ({ string }, AutocompleteOptions?)
 		return Fuzzy.Names(items, Fuzzy.EnumItemName), nil
 	end,
-	Parse = function(items: { EnumItem }): EnumItem
+	Parse = function(items: { UserInput }): UserInput
 		return Type.FirstOf(items)
 	end,
 })
@@ -178,7 +181,7 @@ const TypeNameType: TypeDefinition<{ string }, string> = Type.Define("type", {
 })
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	Json = JsonType,
 	Url = UrlType,
 	Urls = Type.Listable("urls", UrlType),
@@ -191,4 +194,4 @@ return table.freeze({
 	Commands = Type.Listable("commands", CommandType),
 	TypeName = TypeNameType,
 	TypeNames = Type.Listable("types", TypeNameType),
-})
+}

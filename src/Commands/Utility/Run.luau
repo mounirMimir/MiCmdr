@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -13,9 +13,9 @@ const Script = Argument.new(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Script = Script,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "run",
 		Aliases = { ">" },
 		Description = "Runs a given command string (replacing embedded commands).",
@@ -27,5 +27,5 @@ return table.freeze({
 		Client = function(context)
 			return CommandString.Run(context.Cmdr.Dispatcher, context:Get(Script))
 		end,
-	}),
-})
+	},
+}

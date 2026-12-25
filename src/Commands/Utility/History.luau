@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -12,9 +12,9 @@ const Line = Argument.new(Types.Integer, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Line = Line,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "history",
 		Description = "Displays previous commands from history.",
 		Group = Groups.DEFAULT_UTIL,
@@ -30,5 +30,5 @@ return table.freeze({
 			const index = if line <= 0 then #history + line else line
 			return history[index] or ""
 		end,
-	}),
-})
+	},
+}

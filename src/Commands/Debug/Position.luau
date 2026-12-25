@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -16,9 +16,9 @@ const Player = Argument.Optional(Types.Player, {
 
 ----- Command -----
 -- Resolved on the client when it can see the character, otherwise on the server.
-return table.freeze({
+return table.freeze {
 	Player = Player,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "position",
 		Aliases = { "pos" },
 		Description = "Returns the Vector3 position of you or another player.",
@@ -27,5 +27,5 @@ return table.freeze({
 		Client = function(context)
 			return FormatPosition(context:Get(Player) or context.Executor)
 		end,
-	}),
-})
+	},
+}

@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -12,13 +12,13 @@ const Victims = Argument.new(Types.Players, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Victims = Victims,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "kill",
 		Aliases = { "slay" },
 		Description = "Kills a player or set of players.",
 		Group = Groups.DEFAULT_ADMIN,
 		Arguments = { Victims },
-	}),
-})
+	},
+}

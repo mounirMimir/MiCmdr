@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -22,11 +22,11 @@ const Right = Argument.new(Types.Number, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Operation = Operation,
 	Left = Left,
 	Right = Right,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "math",
 		Description = "Perform a math operation on 2 values.",
 		Group = Groups.DEFAULT_UTIL,
@@ -42,5 +42,5 @@ return table.freeze({
 		Client = function(context)
 			return tostring(context:Get(Operation).Perform(context:Get(Left), context:Get(Right)))
 		end,
-	}),
-})
+	},
+}

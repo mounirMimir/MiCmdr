@@ -1,8 +1,8 @@
 --!strict
 ----- Services -----
-const HttpService = game:GetService("HttpService")
+const HttpService = game:GetService "HttpService"
 
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Fetch = require("../../Commands/Debug/Fetch")
 const Responses = require("../../Constants/Responses")

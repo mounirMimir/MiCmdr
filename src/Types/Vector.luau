@@ -1,25 +1,27 @@
 --!strict
------ Typedef -----
-const Core = require("../Typedef/Core")
-type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
-type Components = { number? }
-
------ Dependencies -----
+----- Shared -----
 const Type = require("../Core/Type")
 const Text = require("../Core/Util/Text")
+const Log = require("../Core/Util/Log")
 const Limits = require("../Constants/Limits")
 const Messages = require("../Constants/Messages")
 const Syntax = require("../Constants/Syntax")
 
------ Constants -----
+----- Types -----
+const Core = require("../Typedef/Core")
+type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
+type Components = { number? }
+
+----- CONFIG -----
 const VECTOR_DISPLAY_NAME = "Vector"
+const UNVALIDATED_VECTOR = Log.Format(Messages.Errors.UNVALIDATED_PARSE(VECTOR_DISPLAY_NAME))
 -- `~` means "my current coordinate", `~5` means "my current coordinate + 5".
 const RELATIVE_MARKER = "~"
 const X = 1
 const Y = 2
 const Z = 3
 
------ Functions -----
+----- Helpers -----
 const function ToNumber(text: string): number?
 	return tonumber(text)
 end
@@ -31,12 +33,17 @@ const function ValidateComponent(value: number?, index: number): (boolean, strin
 	return true, nil
 end
 
+-- Validation rejected missing components, so every one is a number here.
 const function ToVector3(components: Components): Vector3
-	return Vector3.new(components[X] :: number, components[Y] :: number, components[Z] :: number)
+	const x, y, z = components[X], components[Y], components[Z]
+	assert(x and y and z, UNVALIDATED_VECTOR)
+	return Vector3.new(x, y, z)
 end
 
 const function ToVector2(components: Components): Vector2
-	return Vector2.new(components[X] :: number, components[Y] :: number)
+	const x, y = components[X], components[Y]
+	assert(x and y, UNVALIDATED_VECTOR)
+	return Vector2.new(x, y)
 end
 
 const function GetExecutorPosition(executor: Player): Vector3
@@ -68,7 +75,7 @@ const function TransformPosition(text: string, executor: Player): Components
 	return components
 end
 
------ Types -----
+----- Type Definitions -----
 const Vector3Type: TypeDefinition<Components, Vector3> = Type.Sequence("vector3", {
 	Length = Limits.VECTOR3_COMPONENTS,
 	TransformEach = ToNumber,
@@ -83,20 +90,21 @@ const Vector2Type: TypeDefinition<Components, Vector2> = Type.Sequence("vector2"
 	Construct = ToVector2,
 })
 
-const PositionVector3Type: TypeDefinition<Components, Vector3> = Type.Sequence("positionVector3", {
+const PositionOptions: Type.SequenceOptions<number?, Vector3> = {
 	Length = Limits.VECTOR3_COMPONENTS,
 	Transform = TransformPosition,
 	TransformEach = ToNumber,
 	ValidateEach = ValidateComponent,
 	Construct = ToVector3,
-})
+}
+const PositionVector3Type: TypeDefinition<Components, Vector3> = Type.Sequence("positionVector3", PositionOptions)
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	Vector3 = Vector3Type,
 	Vector3s = Type.Listable("vector3s", Vector3Type),
 	Vector2 = Vector2Type,
 	Vector2s = Type.Listable("vector2s", Vector2Type),
 	PositionVector3 = PositionVector3Type,
 	PositionVector3s = Type.Listable("positionVector3s", PositionVector3Type),
-})
+}

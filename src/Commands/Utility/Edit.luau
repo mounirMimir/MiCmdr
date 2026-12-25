@@ -1,6 +1,5 @@
 --!strict
-
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -11,20 +10,20 @@ const Syntax = require("../../Constants/Syntax")
 const Theme = require("../../Constants/Theme")
 const Mutex = require("../../Core/Util/Mutex")
 
------ Constants -----
+----- CONFIG -----
 const NEW_LINE = Syntax.Separators.LINE
 
------ State -----
+----- variables -----
 -- Only one editor may be open at a time.
 const lock = Mutex()
 
------ Functions -----
+----- Helpers -----
 const function CreateEditor(text: string): (ScreenGui, TextBox)
-	const screenGui = Instance.new("ScreenGui")
+	const screenGui = Instance.new "ScreenGui"
 	screenGui.Name = Names.Instances.EDIT_GUI
 	screenGui.ResetOnSpawn = false
 
-	const textBox = Instance.new("TextBox")
+	const textBox = Instance.new "TextBox"
 	textBox.AnchorPoint = Theme.Layout.EDITOR_ANCHOR
 	textBox.Position = Theme.Layout.EDITOR_POSITION
 	textBox.Size = Theme.Layout.EDITOR_SIZE
@@ -60,20 +59,26 @@ const Delimiter = Argument.Default(Types.String, Responses.Utility.DEFAULT_EDIT_
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Text = Text,
 	Delimiter = Delimiter,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "edit",
 		Description = "Edit text in a TextBox.",
 		Group = Groups.DEFAULT_UTIL,
 		Arguments = { Text, Delimiter },
 		Client = function(context)
 			const delimiter = context:Get(Delimiter)
+			if delimiter == "" then
+				return "Delimiter cannot be empty."
+			end
+
+			const initialText = table.concat(string.split(context:Get(Text), delimiter), NEW_LINE)
+
 			const unlock = lock()
 			context:Reply(Responses.Utility.EDIT_HINT, Theme.Colors.TEXT_MUTED)
 
-			const screenGui, textBox = CreateEditor((string.gsub(context:Get(Text), delimiter, NEW_LINE)))
+			const screenGui, textBox = CreateEditor(initialText)
 			screenGui.Parent = context.Executor:WaitForChild(Names.Instances.PLAYER_GUI)
 
 			const thread = coroutine.running()
@@ -91,5 +96,5 @@ return table.freeze({
 			const result: string = coroutine.yield()
 			return result
 		end,
-	}),
-})
+	},
+}

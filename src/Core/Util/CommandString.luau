@@ -1,23 +1,23 @@
 --!strict
---- Typedef ---
-const Core = require("../../Typedef/Core")
-type Dispatcher = Core.Dispatcher
-
---- Dependencies ---
+----- Shared -----
 const Patterns = require("../../Constants/Patterns")
 const Syntax = require("../../Constants/Syntax")
 const Text = require("./Text")
 const Tokenizer = require("./Tokenizer")
 
---- Constants ---
+----- Types -----
+const Core = require("../../Typedef/Core")
+type Dispatcher = Core.Dispatcher
+
+----- CONFIG -----
 const Embedding = Syntax.Embedding
 const Chaining = Syntax.Chaining
 const DOLLAR_TOKEN = Syntax.Tokens.DOLLAR
+const PIPE_TOKEN = Syntax.Tokens.PIPE
 const BRACE_LENGTH = 1
 const CAPTURED_INDEX = "$%1"
 
---- Functions ---
-
+----- Helpers -----
 --[[
 	Hides escaped dollar signs (`\$`) behind a placeholder token so that the embed and
 	substitute scans do not treat them as the start of `${...}` or `$1`.
@@ -57,24 +57,31 @@ const function DecodeCommandEscape(text: string): string
 end
 
 --[[
-	Makes `output` safe to use as a gsub replacement string.
-
-	Two characters are escaped:
-	  `%` becomes `%%`, because `%` is special in a replacement string (gsub turns `%%` back into `%`).
-	  `$` becomes `\x24`, so that piped output can never start a `${...}` embed. The tokenizer
-	  expands `\x24` back into `$` when it splits the final command text.
-
-	Example:
-
-		EncodeReplacement("50% of $5")
-		--> "50%% of \x245"
-
-	@param output The previous command's output.
-	@return The escaped text, ready to be used as a replacement string.
+	Hides every `$` in text that is already final (such as the output of an embed), so that the
+	substitute scan does not treat it as a placeholder. Undone by `DecodeCommandEscape`.
 ]]
-const function EncodeReplacement(output: string): string
-	const withoutDollars = string.gsub(output, Patterns.LITERAL_DOLLAR, Embedding.ESCAPED_DOLLAR)
-	return (string.gsub(withoutDollars, Patterns.LITERAL_PERCENT, Patterns.ESCAPED_PERCENT))
+const function HideDollars(text: string): string
+	return (string.gsub(text, Patterns.LITERAL_DOLLAR, DOLLAR_TOKEN))
+end
+
+--[[
+	Removes the `{...}` type declarations after `$1`, `$2`, ... placeholders. Expects text from
+	`EncodeCommandEscape`, so escaped dollars are left alone.
+]]
+const function StripDeclarations(encoded: string): string
+	return (string.gsub(encoded, Embedding.SUBSTITUTE_STRIP_PATTERN, CAPTURED_INDEX))
+end
+
+--[[
+	Replaces `$1`, `$2`, ... with `arguments`, quoted when needed so each stays one argument.
+	The inserted values are not scanned again.
+]]
+const function InsertArguments(encoded: string, arguments: { string }): string
+	const replacements: { [string]: string } = {}
+	for index, argument in arguments do
+		replacements[tostring(index)] = Text.QuoteIfNeeded(argument)
+	end
+	return (string.gsub(encoded, Embedding.SUBSTITUTE_PATTERN, replacements))
 end
 
 --[[
@@ -97,7 +104,10 @@ const function StripBraces(text: string): string
 	return string.sub(text, 1 + BRACE_LENGTH, #text - BRACE_LENGTH)
 end
 
------ CommandString -----
+--[[ 
+	Runs command strings: `a && b` chains, `||` pipes the previous output, `${cmd}` embeds
+	a command's (quoted) output and `${{cmd}}` embeds it raw.
+]]
 const CommandString = {}
 
 --[[
@@ -105,30 +115,42 @@ const CommandString = {}
 
 	The line is split on `&&` and the segments run in order (a segment does not wait for
 	the previous one to succeed; failures are just error strings). Inside a segment, every
-	`||` is replaced by the previous segment's output, quoted when it contains whitespace.
+	`||` is replaced by the previous segment's output, quoted when needed.
 	Embeds (`${cmd}`, `${{cmd}}`) are resolved by `RunEmbedded` before each segment runs.
+
+	Pass values that come from somebody else through `arguments` instead of building them into
+	`commandString`. They replace `$1`, `$2`, ... (and `$1{...}` alias declarations) only once the
+	operators and embeds have been handled, so a value containing `&&`, `||` or `${...}` stays
+	plain text. The same goes for the output inserted by `||`.
 
 	Example:
 	
 		Run(dispatcher, "getname && say ||")
 		--> runs `getname`, then runs `say "Bob Smith"` if getname returned `Bob Smith`
 
+		Run(dispatcher, "say $1", { "hi && kill *" })
+		--> runs `say "hi && kill *"`
+
 	@param dispatcher The dispatcher used to evaluate and run each segment.
 	@param commandString The raw command line, possibly containing `&&`, `||` and embeds.
+	@param arguments The values of the `$1`, `$2`, ... placeholders, by position.
+	@param piped The output that `||` stands for in the first segment (used for embeds).
 	@return The output of the last segment (an empty string if the line was empty).
 ]]
-function CommandString.Run(dispatcher: Dispatcher, commandString: string): string
-	const encoded = Tokenizer.EncodeEscapedOperators(Text.ParseEscapeSequences(commandString))
-	local output = ""
+function CommandString.Run(
+	dispatcher: Dispatcher,
+	commandString: string,
+	arguments: { string }?,
+	piped: string?
+): string
+	-- Declarations go first: their descriptions may contain operators.
+	const template = if arguments then StripDeclarations(EncodeCommandEscape(commandString)) else commandString
+	const encoded = Tokenizer.EncodeEscapedOperators(Text.ParseEscapeSequences(template))
+	local output = piped or ""
 
 	for _, command in string.split(encoded, Chaining.AND) do
-		const replacement = EncodeReplacement(output)
-		const piped = string.gsub(
-			command,
-			Chaining.PIPE,
-			if Text.HasWhitespace(output) then Text.Quote(replacement) else replacement
-		)
-		output = dispatcher:EvaluateAndRun(CommandString.RunEmbedded(dispatcher, piped))
+		const marked = string.gsub(command, Chaining.PIPE, PIPE_TOKEN)
+		output = dispatcher:EvaluateAndRun(CommandString.RunEmbedded(dispatcher, marked, arguments, output))
 	end
 
 	return output
@@ -137,10 +159,12 @@ end
 --[[
 	Resolves every embed in `text` and returns the text with each one replaced by its output.
 
-	`${cmd}` runs `cmd` and pastes its output, quoted when it is empty or contains whitespace.
+	`${cmd}` runs `cmd` and pastes its output, quoted when needed so it stays one argument.
 	`${{cmd}}` pastes the output raw. Each embedded command goes through `Run`, so it may
 	contain `&&`, `||` and further embeds. Embeds run before the outer command, in text order.
 	This function does not run the outer command; the caller does.
+
+	When `arguments` is given, `$1`, `$2`, ... are then replaced as in `Run`.
 
 	`\$` is hidden while scanning and restored as a plain `$`, so it never starts an embed.
 
@@ -155,10 +179,18 @@ end
 
 	@param dispatcher The dispatcher used to run each embedded command.
 	@param text Command text that may contain embeds.
-	@return The text with every embed replaced by its output.
+	@param arguments The values of the `$1`, `$2`, ... placeholders, by position.
+	@param piped The output that `||` stands for. Only set by `Run`, which marks each `||` first.
+	@return The text with every embed and placeholder replaced.
 ]]
-function CommandString.RunEmbedded(dispatcher: Dispatcher, text: string): string
-	const encoded = EncodeCommandEscape(text)
+function CommandString.RunEmbedded(
+	dispatcher: Dispatcher,
+	text: string,
+	arguments: { string }?,
+	piped: string?
+): string
+	const escaped = EncodeCommandEscape(text)
+	const encoded = if arguments then StripDeclarations(escaped) else escaped
 	const results: { [string]: string } = {}
 
 	for embed in string.gmatch(encoded, Embedding.EMBED_PATTERN) do
@@ -170,24 +202,29 @@ function CommandString.RunEmbedded(dispatcher: Dispatcher, text: string): string
 			command = StripBraces(command)
 		end
 
-		const output = CommandString.Run(dispatcher, command)
-		results[embed] = if quote then Text.QuoteIfNeeded(output) else output
+		const output = CommandString.Run(dispatcher, command, arguments, piped)
+		results[embed] = HideDollars(if quote then Text.QuoteIfNeeded(output) else output)
 	end
 
-	return DecodeCommandEscape((string.gsub(encoded, Embedding.EMBED_REPLACE_PATTERN, results)))
+	-- Nothing inserted below is scanned for embeds again.
+	const embedded = string.gsub(encoded, Embedding.EMBED_REPLACE_PATTERN, results)
+	const withPipe = string.gsub(embedded, PIPE_TOKEN, {
+		[PIPE_TOKEN] = HideDollars(Text.QuoteIfNeeded(piped or "")),
+	})
+	return DecodeCommandEscape(if arguments then InsertArguments(withPipe, arguments) else withPipe)
 end
 
 --[[
 	Replaces `$1`, `$2`, ... (and `$1{...}` alias declarations) with `arguments`.
 
-	Arguments containing whitespace are quoted so they stay a single argument. The `{...}`
+	Arguments are quoted when needed so they stay a single argument. The `{...}`
 	type declaration after a placeholder is removed first, then each `$word` is looked up
 	by its index. Placeholders with no matching argument (and non-numeric ones such as
 	`$foo`) are left in the text, and `\$` yields a literal `$`.
 
-	This only builds text; the caller runs it. Argument values are inserted verbatim, so a
-	value containing `${...}` will be treated as an embed if the result is later passed
-	through `RunEmbedded` or `Run`.
+	This only builds text. Do not pass the result to `Run` or `RunEmbedded` when the arguments
+	come from somebody else: a value containing `&&` or `${...}` would run as a command. Pass the
+	arguments to those functions instead.
 
 	Example:
 
@@ -199,18 +236,7 @@ end
 	@return The template with the placeholders filled in.
 ]]
 function CommandString.Substitute(text: string, arguments: { string }): string
-	const replacements: { [string]: string } = {}
-	for index, argument in arguments do
-		replacements[tostring(index)] = if Text.HasWhitespace(argument) then Text.Quote(argument) else argument
-	end
-
-	const encoded = EncodeCommandEscape(text)
-	const stripped = string.gsub(encoded, Embedding.SUBSTITUTE_STRIP_PATTERN, CAPTURED_INDEX)
-	return DecodeCommandEscape((string.gsub(stripped, Embedding.SUBSTITUTE_PATTERN, replacements)))
+	return DecodeCommandEscape(InsertArguments(StripDeclarations(EncodeCommandEscape(text)), arguments))
 end
 
---[[ 
-	Runs command strings: `a && b` chains, `||` pipes the previous output, `${cmd}` embeds
-	a command's (quoted) output and `${{cmd}}` embeds it raw.
-]]
 return table.freeze(CommandString)

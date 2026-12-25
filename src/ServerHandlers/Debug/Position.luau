@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Position = require("../../Commands/Debug/Position")
 const FormatPosition = require("../../Commands/Shared/FormatPosition")

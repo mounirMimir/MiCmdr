@@ -1,7 +1,7 @@
 --!strict
 -- Shared mouse raycast used by `blink` and `thru`.
 
------ Dependencies -----
+----- Shared -----
 const Limits = require("../../Constants/Limits")
 
 ----- Raycast -----

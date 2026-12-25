@@ -1,41 +1,44 @@
 --!strict
 -- Creates the reactive state the console components render from.
 
------ Typedef -----
+----- Packages -----
+const Vide = require("../../../roblox_packages/Vide")
+
+----- Shared -----
+const Theme = require("../../Constants/Theme")
+
+----- Types -----
 const ClientTypes = require("../../Typedef/Client")
 type ConsoleState = ClientTypes.ConsoleState
 type Line = ClientTypes.Line
 type Suggestion = ClientTypes.Suggestion
 
------ Dependencies -----
-const Fusion = require("../../../roblox_packages/Fusion")
-const Theme = require("../../Constants/Theme")
-
-type Scope = Fusion.Scope<typeof(Fusion)>
-
------ Constants -----
+----- CONFIG -----
 const FIRST_ITEM = 1
 const START_COLUMN = 0
 
+----- Fn Refs -----
+const Source = Vide.source
+
 ----- State -----
-return function(scope: Scope): ConsoleState
+return function(): ConsoleState
 	return {
-		Visible = scope:Value(false),
-		Lines = scope:Value({} :: { Line }),
-		EntryColor = scope:Value(Theme.Colors.TEXT),
-		Prompt = scope:Value(""),
-		MouseUnlocked = scope:Value(false),
-		EntryPosition = scope:Value(Vector2.zero),
-		ScreenSize = scope:Value(Vector2.zero),
+		Visible = Source(false),
+		Lines = Source({} :: { Line }),
+		EntryColor = Source(Theme.Colors.TEXT),
+		Prompt = Source "",
+		MouseUnlocked = Source(false),
+		EntryPosition = Source(Vector2.zero),
+		ScreenSize = Source(Vector2.zero),
 		Autocomplete = {
-			Visible = scope:Value(false),
-			Items = scope:Value({} :: { Suggestion }),
-			Selected = scope:Value(FIRST_ITEM),
-			Title = scope:Value(nil :: string?),
-			TypeName = scope:Value(nil :: string?),
-			Description = scope:Value(nil :: string?),
-			Invalid = scope:Value(false),
-			Column = scope:Value(START_COLUMN),
+			Visible = Source(false),
+			Items = Source({} :: { Suggestion }),
+			Selected = Source(FIRST_ITEM),
+			Title = Source(nil :: string?),
+			TypeName = Source(nil :: string?),
+			Description = Source(nil :: string?),
+			Invalid = Source(false),
+			Column = Source(START_COLUMN),
 		},
 	}
 end

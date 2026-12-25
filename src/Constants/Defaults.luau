@@ -1,7 +1,6 @@
 --!strict
---- Dependencies ---
+----- Shared -----
 const Names = require("./Names")
-
 --[[
 	Default client settings, used for every ClientOptions field you leave out.
 
@@ -13,11 +12,11 @@ const Names = require("./Names")
 	- `HIDE_ON_LOST_FOCUS`: .
 	- `PLACE_NAME`: .
 ]]
-return table.freeze({
+return table.freeze {
 	ENABLED = true,
-	ACTIVATION_KEYS = table.freeze({ Enum.KeyCode.F2 }),
+	ACTIVATION_KEYS = table.freeze { Enum.KeyCode.F2 },
 	ACTIVATION_UNLOCKS_MOUSE = false,
 	MASH_TO_ENABLE = false,
 	HIDE_ON_LOST_FOCUS = true,
 	PLACE_NAME = Names.PACKAGE,
-})
+}

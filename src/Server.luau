@@ -6,9 +6,21 @@
 --   Server.Registry:RegisterServerHandlersIn(ServerScriptService.CommandHandlers)
 
 ----- Services -----
-const RunService = game:GetService("RunService")
+const RunService = game:GetService "RunService"
 
------ Typedef -----
+----- Shared -----
+const RuntimeClass = require("./Core/Runtime")
+const ActiveRuntime = require("./Core/ActiveRuntime")
+const Manifest = require("./Core/Manifest")
+const DataStore = require("./Core/Util/DataStore")
+const RateLimiter = require("./Core/Util/RateLimiter")
+const Log = require("./Core/Util/Log")
+const RemoteTransport = require("./Transport")
+const BuiltInTypes = require("./Types")
+const Limits = require("./Constants/Limits")
+const Messages = require("./Constants/Messages")
+
+----- Types -----
 const Core = require("./Typedef/Core")
 const ClientTypes = require("./Typedef/Client")
 
@@ -16,28 +28,14 @@ type InvokeRequest = Core.InvokeRequest
 type CmdrServer = ClientTypes.CmdrServer
 type ServerOptions = ClientTypes.ServerOptions
 
------ Dependencies -----
-const RuntimeClass = require("./Core/Runtime")
-const ActiveRuntime = require("./Core/ActiveRuntime")
-const Manifest = require("./Core/Manifest")
-const DataStore = require("./Core/Util/DataStore")
-const RemoteTransport = require("./Transport/Remote")
-const BuiltInTypes = require("./Types")
-const Limits = require("./Constants/Limits")
-const Messages = require("./Constants/Messages")
-const Names = require("./Constants/Names")
-
------ Constants -----
+----- CONFIG -----
 const REALM = "MiCmdr.Server"
-const ERROR_LEVEL = Limits.CALLER_ERROR_LEVEL
 
------ State -----
+----- variables -----
 local started: CmdrServer? = nil
 
------ Functions -----
-const function Fail(message: string): never
-	error(`{Names.LOG_PREFIX} {message}`, ERROR_LEVEL)
-end
+----- Fn Refs -----
+const Fail = Log.Fail
 
 ----- Server -----
 const Server = {}
@@ -60,12 +58,16 @@ function Server.Start(options: ServerOptions?): CmdrServer
 	ActiveRuntime.Set(runtime)
 
 	const transport = (if options and options.Transport then options.Transport else RemoteTransport).CreateServer()
-	runtime:__SetServerTransport(transport)
+	runtime._ServerTransport = transport
 
 	Manifest.Create()
 	runtime.Registry:RegisterTypes(BuiltInTypes.All)
 
+	const tryConsume = RateLimiter(Limits.REQUEST_BURST, Limits.REQUESTS_PER_SECOND)
 	transport:SetInvokeHandler(function(player: Player, request: InvokeRequest): string
+		if not tryConsume(player) then
+			return Messages.Feedback.TOO_MANY_REQUESTS
+		end
 		if #request.Text > Limits.MAX_INPUT_LENGTH then
 			return Messages.Feedback.INPUT_TOO_LONG
 		end
@@ -74,11 +76,11 @@ function Server.Start(options: ServerOptions?): CmdrServer
 		})
 	end)
 
-	const server: CmdrServer = table.freeze({
+	const server: CmdrServer = table.freeze {
 		Runtime = runtime,
 		Registry = runtime.Registry,
 		Dispatcher = runtime.Dispatcher,
-	})
+	}
 	started = server
 
 	return server

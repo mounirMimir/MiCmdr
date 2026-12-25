@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -14,13 +14,13 @@ const Text = Argument.new(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Text = Text,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "announce",
 		Aliases = { "m" },
 		Description = "Makes a server-wide announcement.",
 		Group = Groups.DEFAULT_ADMIN,
 		Arguments = { Text },
-	}),
-})
+	},
+}

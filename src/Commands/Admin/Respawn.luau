@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -12,9 +12,9 @@ const Targets = Argument.new(Types.Players, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Targets = Targets,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "respawn",
 		Description = "Respawns a player or a group of players.",
 		Group = Groups.DEFAULT_ADMIN,
@@ -22,5 +22,5 @@ return table.freeze({
 			'alias "refresh|Respawns the player and returns them to their previous location." var= .refresh_pos ${position $1{player|Player|The players to refresh.}} && respawn $1 && tp $1 @${{var .refresh_pos}}',
 		},
 		Arguments = { Targets },
-	}),
-})
+	},
+}

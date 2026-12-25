@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -20,13 +20,13 @@ const ApplyToUniverse = Argument.Default(Types.Boolean, true, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Players = Players,
 	ApplyToUniverse = ApplyToUniverse,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "unban",
 		Description = "Unbans a player or set of players.",
 		Group = Groups.DEFAULT_ADMIN,
 		Arguments = { Players, ApplyToUniverse },
-	}),
-})
+	},
+}

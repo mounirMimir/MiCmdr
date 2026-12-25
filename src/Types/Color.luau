@@ -1,25 +1,27 @@
 --!strict
---- Typedef ---
+----- Shared -----
+const Type = require("../Core/Type")
+const Fuzzy = require("../Core/Util/Fuzzy")
+const Log = require("../Core/Util/Log")
+const Limits = require("../Constants/Limits")
+const Messages = require("../Constants/Messages")
+const Patterns = require("../Constants/Patterns")
+
+----- Types -----
 const Core = require("../Typedef/Core")
 type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
 type AutocompleteOptions = Core.AutocompleteOptions
 type HexComponents = { number? }
 
---- Dependencies ---
-const Type = require("../Core/Type")
-const Fuzzy = require("../Core/Util/Fuzzy")
-const Limits = require("../Constants/Limits")
-const Messages = require("../Constants/Messages")
-const Patterns = require("../Constants/Patterns")
-
---- Constants ---
+----- CONFIG -----
 const COLOR3_DISPLAY_NAME = "Color3"
+const UNVALIDATED_COLOR3 = Log.Format(Messages.Errors.UNVALIDATED_PARSE(COLOR3_DISPLAY_NAME))
 const RED = 1
 const GREEN = 2
 const BLUE = 3
 const SHORT_HEX_LENGTH = 1
 
-const BRICK_COLOR_NAMES = table.freeze({
+const BRICK_COLOR_NAMES = table.freeze {
 	"White",
 	"Grey",
 	"Light yellow",
@@ -228,9 +230,9 @@ const BRICK_COLOR_NAMES = table.freeze({
 	"Pastel brown",
 	"Royal purple",
 	"Hot pink",
-})
+}
 
------ Functions -----
+----- Helpers -----
 const FindBrickColorNames = Fuzzy.Strings(BRICK_COLOR_NAMES)
 
 const function FindBrickColors(text: string, _executor: Player): { BrickColor }
@@ -273,15 +275,18 @@ const function ValidateColorComponent(value: number?, index: number): (boolean, 
 	return true, nil
 end
 
+-- Validation rejected missing components, so all three are numbers here.
 const function ToRGB(components: { number? }): Color3
-	return Color3.fromRGB(components[RED] :: number, components[GREEN] :: number, components[BLUE] :: number)
+	const red, green, blue = components[RED], components[GREEN], components[BLUE]
+	assert(red and green and blue, UNVALIDATED_COLOR3)
+	return Color3.fromRGB(red, green, blue)
 end
 
 const function ToNumber(text: string): number?
 	return tonumber(text)
 end
 
------ Types -----
+----- Type Definitions -----
 const BrickColorType: TypeDefinition<{ BrickColor }, BrickColor> = Type.Define("brickColor", {
 	Transform = FindBrickColors,
 	Validate = ValidateBrickColors,
@@ -321,7 +326,7 @@ const Color3Type: TypeDefinition<{ number? }, Color3> = Type.Sequence("color3", 
 })
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	BrickColor = BrickColorType,
 	BrickColors = Type.Listable("brickColors", BrickColorType),
 	BrickColor3 = BrickColor3Type,
@@ -330,4 +335,4 @@ return table.freeze({
 	HexColor3s = Type.Listable("hexColor3s", HexColor3Type),
 	Color3 = Color3Type,
 	Color3s = Type.Listable("color3s", Color3Type),
-})
+}

@@ -1,12 +1,12 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
 const Groups = require("../../Constants/Groups")
 const Syntax = require("../../Constants/Syntax")
 
------ Constants -----
+----- CONFIG -----
 const TYPE_ARGUMENT = 1
 const OPERATOR_ARGUMENT = 2
 
@@ -36,10 +36,10 @@ const Operator = Argument.Dynamic("Argument Value Operator", function(context)
 end)
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Type = TypeArgument,
 	Operator = Operator,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "resolve",
 		Description = "Resolves Argument Value Operators into lists. E.g., resolve players * gives you a list of all players.",
 		Group = Groups.DEFAULT_UTIL,
@@ -51,5 +51,5 @@ return table.freeze({
 			const argument = context:GetArgument(OPERATOR_ARGUMENT)
 			return if argument then table.concat(argument.RawSegments, Syntax.Separators.LIST) else ""
 		end,
-	}),
-})
+	},
+}

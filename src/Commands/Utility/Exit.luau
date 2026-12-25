@@ -1,11 +1,11 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Groups = require("../../Constants/Groups")
 
 ----- Command -----
-return table.freeze({
-	Command = Command.new({
+return table.freeze {
+	Command = Command.new {
 		Name = "exit",
 		Aliases = { "escape" },
 		Description = "Exits the console.",
@@ -17,5 +17,5 @@ return table.freeze({
 			end
 			return ""
 		end,
-	}),
-})
+	},
+}

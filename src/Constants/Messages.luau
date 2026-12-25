@@ -3,7 +3,7 @@
 -- call sites never build text by hand.
 
 ----- Developer Errors -----
-const Errors = table.freeze({
+const Errors = table.freeze {
 	SERVER_ONLY = function(api: string): string
 		return `{api} can only be used on the server.`
 	end,
@@ -60,10 +60,19 @@ const Errors = table.freeze({
 	UNKNOWN_DEFAULT_COMMAND = function(commandName: string): string
 		return `Unknown default command "{commandName}" in the manifest.`
 	end,
-})
+	EXPECTED_TYPE = function(expected: string, got: string): string
+		return `{expected} expected, got {got}.`
+	end,
+	INVALID_ARGUMENT_HANDLE = function(commandName: string, index: number): string
+		return `Argument #{index} of command "{commandName}" was not created with Argument.new.`
+	end,
+	UNVALIDATED_PARSE = function(typeName: string): string
+		return `Type "{typeName}" parsed a value that did not pass validation.`
+	end,
+}
 
 ----- Developer Warnings -----
-const Warnings = table.freeze({
+const Warnings = table.freeze {
 	DEFAULT_IGNORED = function(commandName: string): string
 		return `Ignored default command "{commandName}" because a custom command is already registered with this name.`
 	end,
@@ -85,12 +94,17 @@ const Warnings = table.freeze({
 	EVALUATION_ERROR = function(text: string, trace: string): string
 		return `Error occurred while evaluating command string {string.format("%q", text)}\n{trace}`
 	end,
-})
+	NO_CHARACTER = function(commandName: string, playerName: string): string
+		return `{commandName} did nothing because {playerName} has no character.`
+	end,
+}
 
 ----- Command Feedback -----
-const Feedback = table.freeze({
+const Feedback = table.freeze {
+	TOO_MANY_VALUES = "Too many values.",
 	EMPTY_COMMAND = "Command cannot be empty.",
 	INPUT_TOO_LONG = "Input too long.",
+	TOO_MANY_REQUESTS = "You are sending commands too quickly. Try again in a moment.",
 	COMMAND_EXECUTED = "Command executed.",
 	NO_IMPLEMENTATION = "No implementation.",
 	RUN_ERROR = "An error occurred while running this command. Check the console for more information.",
@@ -120,16 +134,17 @@ const Feedback = table.freeze({
 	end,
 	HAS_REQUIRED_ARGUMENTS = "This command has required arguments.",
 	USE_HELP = "Use the help command to see all available commands.",
+	BLOCKED = "Command blocked.",
 	BLOCKED_WITHOUT_HOOK = "Command blocked for security as no BeforeRun hook is configured.",
 	HOOK_WARNING = function(realm: string): string
 		return `<{realm}> Commands will not run in-game if no BeforeRun hook is configured.`
 	end,
 	REALM_SERVER = "Server",
 	REALM_CLIENT = "Client",
-})
+}
 
 ----- Type Validation -----
-const Validation = table.freeze({
+const Validation = table.freeze {
 	WHOLE_NUMBER = "Only whole numbers are valid.",
 	POSITIVE_INTEGER = "Only positive whole numbers are valid.",
 	NON_NEGATIVE_INTEGER = "Only non-negative whole numbers are valid.",
@@ -138,6 +153,7 @@ const Validation = table.freeze({
 	NUMBER = "Only numbers are valid.",
 	BOOLEAN = "Please use true/yes/on or false/no/off.",
 	NO_PLAYER = "No player with that name could be found.",
+	PLAYER_LOOKUP_FAILED = "Could not look up that player. Try again in a moment.",
 	NO_TEAM = "No team with that name could be found.",
 	NO_COMMAND = "No command with that name could be found.",
 	NO_TYPE = "No type with that name could be found.",
@@ -163,10 +179,10 @@ const Validation = table.freeze({
 	SEQUENCE_NOT_INTEGER = function(index: number, typeName: string): string
 		return `Number is not an integer at position {index} in {typeName} type.`
 	end,
-})
+}
 
 ----- Guards -----
-const Guards = table.freeze({
+const Guards = table.freeze {
 	NO_CHARACTER_SELF = "You don't have a character.",
 	NO_CHARACTER_TARGET = "Target player has no character.",
 	NO_CHARACTER_TARGETS = "One or more target players don't have a character.",
@@ -180,16 +196,17 @@ const Guards = table.freeze({
 	NON_EMPTY_STRING = function(name: string): string
 		return `{name} cannot be empty or blank.`
 	end,
+	BAN_SELF = "You can't ban yourself.",
 	NOT_EQUALS = function(name: string, forbidden: string): string
 		return `{name} cannot be "{forbidden}".`
 	end,
-})
+}
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	Errors = Errors,
 	Warnings = Warnings,
 	Feedback = Feedback,
 	Validation = Validation,
 	Guards = Guards,
-})
+}

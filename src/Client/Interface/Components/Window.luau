@@ -2,7 +2,15 @@
 -- The console window: output lines, the prompt and the entry box, plus the input layers
 -- (backdrop for click-outside and the modal button that unlocks the mouse).
 
------ Typedef -----
+----- Packages -----
+const Vide = require("../../../../roblox_packages/Vide")
+
+----- Shared -----
+const Names = require("../../../Constants/Names")
+const Theme = require("../../../Constants/Theme")
+const TrackLayout = require("../TrackLayout")
+
+----- Types -----
 const ClientTypes = require("../../../Typedef/Client")
 
 type ConsoleState = ClientTypes.ConsoleState
@@ -10,19 +18,7 @@ type WindowCallbacks = ClientTypes.WindowCallbacks
 type WindowInstances = ClientTypes.WindowInstances
 type Line = ClientTypes.Line
 
------ Dependencies -----
-const Fusion = require("../../../../roblox_packages/Fusion")
-const Names = require("../../../Constants/Names")
-const Theme = require("../../../Constants/Theme")
-
-type Scope = Fusion.Scope<typeof(Fusion)>
-type Use = Fusion.Use
-
------ Constants -----
-const Children = Fusion.Children
-const OnEvent = Fusion.OnEvent
-const Out = Fusion.Out
-
+----- CONFIG -----
 const Colors = Theme.Colors
 const Layout = Theme.Layout
 const Transparency = Theme.Transparency
@@ -33,9 +29,12 @@ const BACKDROP_Z_INDEX = 0
 -- Padding is applied above and below the content.
 const VERTICAL_PADDING_SIDES = 2
 
+----- Fn Refs -----
+const Create = Vide.create
+
 ----- Components -----
-const function OutputLine(scope: Scope, line: Line): Instance
-	return scope:New("TextBox")({
+const function OutputLine(line: Line): TextBox
+	return Create "TextBox" {
 		Name = Names.Instances.LINE,
 		LayoutOrder = line.Id,
 		BackgroundTransparency = Transparency.INVISIBLE,
@@ -50,11 +49,11 @@ const function OutputLine(scope: Scope, line: Line): Instance
 		ClearTextOnFocus = false,
 		RichText = line.RichText,
 		Text = line.Text,
-	})
+	}
 end
 
-const function Entry(scope: Scope, state: ConsoleState, callbacks: WindowCallbacks): (Instance, TextBox)
-	const entryBox = scope:New("TextBox")({
+const function Entry(state: ConsoleState, callbacks: WindowCallbacks): (Frame, TextBox)
+	const entryBox = Create "TextBox" {
 		Name = Names.Instances.ENTRY,
 		LayoutOrder = Layout.ENTRY_LAYOUT_ORDER,
 		BackgroundTransparency = Transparency.INVISIBLE,
@@ -67,27 +66,27 @@ const function Entry(scope: Scope, state: ConsoleState, callbacks: WindowCallbac
 		Selectable = false,
 		Text = "",
 
-		[Out("AbsolutePosition")] = state.EntryPosition,
-		[OnEvent("FocusLost")] = callbacks.OnFocusLost,
-	}) :: TextBox
+		FocusLost = callbacks.OnFocusLost,
+		TrackLayout("AbsolutePosition", state.EntryPosition),
+	}
 
 	-- Read the Text property directly so typing never round-trips through state.
 	entryBox:GetPropertyChangedSignal("Text"):Connect(function()
 		callbacks.OnTextChanged(entryBox.Text)
 	end)
 
-	const row = scope:New("Frame")({
+	const row = Create "Frame" {
 		LayoutOrder = Layout.ENTRY_LAYOUT_ORDER,
 		BackgroundTransparency = Transparency.INVISIBLE,
 		Size = UDim2.new(FULL, 0, 0, Layout.LINE_HEIGHT),
 
-		[Children] = {
-			scope:New("UIListLayout")({
+		{
+			Create "UIListLayout" {
 				FillDirection = Enum.FillDirection.Horizontal,
 				SortOrder = Enum.SortOrder.LayoutOrder,
 				Padding = UDim.new(0, Layout.ENTRY_GAP),
-			}),
-			scope:New("TextLabel")({
+			},
+			Create "TextLabel" {
 				BackgroundTransparency = Transparency.INVISIBLE,
 				Size = UDim2.fromOffset(0, Layout.LINE_HEIGHT),
 				AutomaticSize = Enum.AutomaticSize.X,
@@ -96,31 +95,31 @@ const function Entry(scope: Scope, state: ConsoleState, callbacks: WindowCallbac
 				TextColor3 = Colors.TEXT_PROMPT,
 				TextXAlignment = Enum.TextXAlignment.Left,
 				Text = state.Prompt,
-			}),
+			},
 			entryBox,
 		},
-	})
+	}
 
 	return row, entryBox
 end
 
 ----- Window -----
-return function(scope: Scope, state: ConsoleState, callbacks: WindowCallbacks, children: { Instance }): WindowInstances
-	const contentSize = scope:Value(Vector2.zero)
-	const entryRow, entryBox = Entry(scope, state, callbacks)
+return function(state: ConsoleState, callbacks: WindowCallbacks, children: { Instance }): WindowInstances
+	const contentSize = Vide.source(Vector2.zero)
+	const entryRow, entryBox = Entry(state, callbacks)
 
-	const frame = scope:New("ScrollingFrame")({
+	const frame = Create "ScrollingFrame" {
 		Name = Names.Instances.WINDOW,
 		Visible = state.Visible,
 		Position = Layout.WINDOW_POSITION,
-		Size = scope:Computed(function(use: Use): UDim2
-			const height = use(contentSize).Y + Layout.WINDOW_PADDING * VERTICAL_PADDING_SIDES
+		Size = function(): UDim2
+			const height = contentSize().Y + Layout.WINDOW_PADDING * VERTICAL_PADDING_SIDES
 			return UDim2.new(Layout.WINDOW_WIDTH_SCALE, 0, 0, math.min(height, Layout.WINDOW_MAX_HEIGHT))
-		end),
+		end,
 		-- Keep the newest output in view whenever content grows.
-		CanvasPosition = scope:Computed(function(use: Use): Vector2
-			return Vector2.new(0, use(contentSize).Y)
-		end),
+		CanvasPosition = function(): Vector2
+			return Vector2.new(0, contentSize().Y)
+		end,
 		BackgroundColor3 = Colors.WINDOW_BACKGROUND,
 		BackgroundTransparency = Transparency.WINDOW,
 		BorderSizePixel = NONE,
@@ -130,41 +129,39 @@ return function(scope: Scope, state: ConsoleState, callbacks: WindowCallbacks, c
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Selectable = false,
 
-		[Children] = {
-			scope:New("UIListLayout")({
+		{
+			Create "UIListLayout" {
 				SortOrder = Enum.SortOrder.LayoutOrder,
-				[Out("AbsoluteContentSize")] = contentSize,
-			}),
-			scope:New("UIPadding")({
+				TrackLayout("AbsoluteContentSize", contentSize),
+			},
+			Create("UIPadding", {
 				PaddingTop = PADDING,
 				PaddingBottom = PADDING,
 				PaddingLeft = PADDING,
 				PaddingRight = PADDING,
 			}),
-			scope:ForValues(state.Lines, function(_use: Use, lineScope: Scope, line: Line): Instance
-				return OutputLine(lineScope, line)
-			end),
+			Vide.values(state.Lines, OutputLine),
 			entryRow,
 		},
-	}) :: ScrollingFrame
+	}
 
-	const gui = scope:New("ScreenGui")({
+	const gui = Create "ScreenGui" {
 		Name = Names.Instances.SCREEN_GUI,
 		DisplayOrder = Layout.DISPLAY_ORDER,
 		ResetOnSpawn = false,
 		AutoLocalize = false,
-		[Out("AbsoluteSize")] = state.ScreenSize,
+		TrackLayout("AbsoluteSize", state.ScreenSize),
 
-		[Children] = {
-			scope:New("Frame")({
+		{
+			Create "Frame" {
 				Active = false,
 				BackgroundTransparency = Transparency.INVISIBLE,
 				Size = UDim2.fromScale(FULL, FULL),
 				ZIndex = BACKDROP_Z_INDEX,
 				Visible = state.Visible,
-				[OnEvent("InputBegan")] = callbacks.OnBackdropInput,
-			}),
-			scope:New("TextButton")({
+				InputBegan = callbacks.OnBackdropInput,
+			},
+			Create "TextButton" {
 				Active = false,
 				BackgroundTransparency = Transparency.INVISIBLE,
 				Modal = true,
@@ -172,11 +169,13 @@ return function(scope: Scope, state: ConsoleState, callbacks: WindowCallbacks, c
 				Size = UDim2.fromOffset(0, 0),
 				Text = "",
 				Visible = state.MouseUnlocked,
-			}),
+			},
 			frame,
 			children,
 		},
-	}) :: ScreenGui
+	}
+	-- Vide only unparents on cleanup, so destroy the tree explicitly.
+	Vide.cleanup(gui)
 
 	return {
 		Gui = gui,

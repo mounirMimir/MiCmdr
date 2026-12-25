@@ -1,16 +1,16 @@
 --!strict
 ----- Services -----
-const TeleportService = game:GetService("TeleportService")
+const TeleportService = game:GetService "TeleportService"
 
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const GetPlayerPlaceInstance = require("../../Commands/Debug/GetPlayerPlaceInstance")
 const Responses = require("../../Constants/Responses")
 
------ Constants -----
+----- CONFIG -----
 const Debug = Responses.Debug
 
------ Functions -----
+----- Helpers -----
 const function Format(format: string, placeId: string, jobId: string): string
 	if format == Debug.FORMAT_PLACE_ID then
 		return placeId

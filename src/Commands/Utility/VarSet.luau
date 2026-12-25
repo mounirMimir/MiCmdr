@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -21,10 +21,10 @@ const Value = Argument.Default(Types.String, "", {
 
 ----- Command -----
 -- Records the key for autocomplete on the client, then writes it on the server.
-return table.freeze({
+return table.freeze {
 	Key = Key,
 	Value = Value,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "var=",
 		Description = "Sets a stored value.",
 		Group = Groups.DEFAULT_UTIL,
@@ -33,5 +33,5 @@ return table.freeze({
 			context:GetStore(Names.Stores.VARS_USED)[context:Get(Key)] = true
 			return nil
 		end,
-	}),
-})
+	},
+}

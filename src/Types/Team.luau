@@ -1,18 +1,18 @@
 --!strict
 ----- Services -----
-const Teams = game:GetService("Teams")
+const Teams = game:GetService "Teams"
 
------ Typedef -----
-const Core = require("../Typedef/Core")
-type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
-type AutocompleteOptions = Core.AutocompleteOptions
-
------ Dependencies -----
+----- Shared -----
 const Type = require("../Core/Type")
 const Fuzzy = require("../Core/Util/Fuzzy")
 const Messages = require("../Constants/Messages")
 
------ Functions -----
+----- Types -----
+const Core = require("../Typedef/Core")
+type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
+type AutocompleteOptions = Core.AutocompleteOptions
+
+----- Helpers -----
 const function FindTeams(text: string, _executor: Player): { Team }
 	return Fuzzy.Named(Teams:GetTeams(), Fuzzy.InstanceName)(text)
 end
@@ -25,7 +25,7 @@ const function TeamNames(teams: { Team }): ({ string }, AutocompleteOptions?)
 	return Fuzzy.Names(teams, Fuzzy.InstanceName), nil
 end
 
------ Types -----
+----- Type Definitions -----
 const TeamType: TypeDefinition<{ Team }, Team> = Type.Define("team", {
 	Transform = FindTeams,
 	Validate = ValidateTeams,
@@ -56,10 +56,10 @@ const TeamColorType: TypeDefinition<{ Team }, BrickColor> = Type.Define("teamCol
 })
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	Team = TeamType,
 	Teams = Type.Listable("teams", TeamType),
 	TeamPlayers = TeamPlayersType,
 	TeamColor = TeamColorType,
 	TeamColors = Type.Listable("teamColors", TeamColorType),
-})
+}

@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -22,11 +22,11 @@ const Replacement = Argument.Default(Types.String, "", {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Haystack = Haystack,
 	Needle = Needle,
 	Replacement = Replacement,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "replace",
 		Aliases = { "gsub", "//" },
 		Description = "Replaces text A with text B.",
@@ -39,5 +39,5 @@ return table.freeze({
 		Client = function(context)
 			return (string.gsub(context:Get(Haystack), context:Get(Needle), context:Get(Replacement)))
 		end,
-	}),
-})
+	},
+}

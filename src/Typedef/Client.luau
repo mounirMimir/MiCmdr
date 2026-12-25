@@ -1,11 +1,15 @@
 --!strict
 -- Types for the client and server entry points and the console interface.
 
------ Dependencies -----
-const Core = require("./Core")
-const Fusion = require("../../roblox_packages/Fusion")
+----- Packages -----
+const MiCleaner = require("../../roblox_packages/MiCleaner")
 const Signal = require("../../roblox_packages/Signal")
+const Vide = require("../../roblox_packages/Vide")
 
+----- Shared -----
+const Core = require("./Core")
+
+----- Types -----
 type Registry = Core.Registry
 type Dispatcher = Core.Dispatcher
 type Runtime = Core.Runtime
@@ -15,7 +19,7 @@ type EventHandler = Core.EventHandler
 type LineOptions = Core.LineOptions
 type CommandContext = Core.CommandContext
 type ArgumentContext = Core.ArgumentContext
-type Value<T> = Fusion.Value<T>
+type Source<T> = Vide.Source<T>
 
 ----- Options -----
 export type ServerOptions = {
@@ -59,26 +63,30 @@ export type CmdrServer = {
 	read Dispatcher: Dispatcher,
 }
 
-export type CmdrClientPublicMethods<self = any> = {
-	read SetEnabled: (self: self, enabled: boolean) -> (),
-	read SetActivationKeys: (self: self, keys: { Enum.KeyCode }) -> (),
-	read SetActivationUnlocksMouse: (self: self, enabled: boolean) -> (),
-	read SetMashToEnable: (self: self, enabled: boolean) -> (),
-	read SetHideOnLostFocus: (self: self, enabled: boolean) -> (),
-	read SetPlaceName: (self: self, name: string) -> (),
-	read Show: (self: self) -> (),
-	read Hide: (self: self) -> (),
-	read Toggle: (self: self) -> (),
-	read IsVisible: (self: self) -> boolean,
-	read HandleEvent: (self: self, event: string, handler: EventHandler) -> (),
-}
-
 export type CmdrClient = {
+	--> public
 	read Runtime: Runtime,
 	read Registry: Registry,
 	read Dispatcher: Dispatcher,
 	read Toggled: Signal.Signal<boolean>,
-} & CmdrClientPublicMethods
+
+	--> private
+	_Console: Console,
+	_Settings: ClientSettings,
+
+	--> methods
+	read SetEnabled: (self: CmdrClient, enabled: boolean) -> (),
+	read SetActivationKeys: (self: CmdrClient, keys: { Enum.KeyCode }) -> (),
+	read SetActivationUnlocksMouse: (self: CmdrClient, enabled: boolean) -> (),
+	read SetMashToEnable: (self: CmdrClient, enabled: boolean) -> (),
+	read SetHideOnLostFocus: (self: CmdrClient, enabled: boolean) -> (),
+	read SetPlaceName: (self: CmdrClient, name: string) -> (),
+	read Show: (self: CmdrClient) -> (),
+	read Hide: (self: CmdrClient) -> (),
+	read Toggle: (self: CmdrClient) -> (),
+	read IsVisible: (self: CmdrClient) -> boolean,
+	read HandleEvent: (self: CmdrClient, event: string, handler: EventHandler) -> (),
+}
 
 ----- Interface State -----
 export type Line = {
@@ -105,25 +113,25 @@ export type Suggestion = {
 }
 
 export type AutocompleteState = {
-	read Visible: Value<boolean>,
-	read Items: Value<{ Suggestion }>,
-	read Selected: Value<number>,
-	read Title: Value<string?>,
-	read TypeName: Value<string?>,
-	read Description: Value<string?>,
-	read Invalid: Value<boolean>,
+	read Visible: Source<boolean>,
+	read Items: Source<{ Suggestion }>,
+	read Selected: Source<number>,
+	read Title: Source<string?>,
+	read TypeName: Source<string?>,
+	read Description: Source<string?>,
+	read Invalid: Source<boolean>,
 	-- Character column (in the entry box) the menu is anchored to.
-	read Column: Value<number>,
+	read Column: Source<number>,
 }
 
 export type ConsoleState = {
-	read Visible: Value<boolean>,
-	read Lines: Value<{ Line }>,
-	read EntryColor: Value<Color3>,
-	read Prompt: Value<string>,
-	read MouseUnlocked: Value<boolean>,
-	read EntryPosition: Value<Vector2>,
-	read ScreenSize: Value<Vector2>,
+	read Visible: Source<boolean>,
+	read Lines: Source<{ Line }>,
+	read EntryColor: Source<Color3>,
+	read Prompt: Source<string>,
+	read MouseUnlocked: Source<boolean>,
+	read EntryPosition: Source<Vector2>,
+	read ScreenSize: Source<Vector2>,
 	read Autocomplete: AutocompleteState,
 }
 
@@ -163,20 +171,47 @@ export type WindowInstances = {
 	read EntryBox: TextBox,
 }
 
-export type ConsolePublicMethods<self = any> = {
-	read Show: (self: self) -> (),
-	read Hide: (self: self) -> (),
-	read Toggle: (self: self) -> (),
-	read IsVisible: (self: self) -> boolean,
-	read SetVisible: (self: self, visible: boolean) -> (),
-	read AddLine: (self: self, text: string, options: LineOptions?) -> (),
-	read ClearLines: (self: self) -> (),
-	read BindActivationKeys: (self: self) -> (),
-	read UpdatePrompt: (self: self) -> (),
-	read UpdateMouseUnlock: (self: self) -> (),
-	read Destroy: (self: self) -> (),
+export type HistoryState = {
+	Position: number,
+	InitialText: string,
 }
 
-export type Console = ConsolePublicMethods
+export type Console = {
+	--> private
+	-- Owns every resource of the console: its connections and the Vide root.
+	_Lifetime: MiCleaner.CleanerObject,
+	_Runtime: Runtime,
+	_Settings: ClientSettings,
+	_Toggled: Signal.Signal<boolean>,
+	_State: ConsoleState,
+	_Instances: WindowInstances,
+	_Session: AutocompleteSession,
+	_NextLineId: number,
+	_Valid: boolean,
+	_ErrorText: string?,
+	_History: HistoryState?,
+	_HasLostFocus: boolean,
+	_PressCount: number,
+	_LastPressTime: number,
+	_ChatRestorers: { () -> () },
+	_VisibleInputConnection: RBXScriptConnection?,
+
+	--> methods
+	read Show: (self: Console) -> (),
+	read Hide: (self: Console) -> (),
+	read Toggle: (self: Console) -> (),
+	read IsVisible: (self: Console) -> boolean,
+	read SetVisible: (self: Console, visible: boolean) -> (),
+	read AddLine: (self: Console, text: string, options: LineOptions?) -> (),
+	read ClearLines: (self: Console) -> (),
+	read BindActivationKeys: (self: Console) -> (),
+	read UpdatePrompt: (self: Console) -> (),
+	read UpdateMouseUnlock: (self: Console) -> (),
+	read Destroy: (self: Console) -> (),
+}
+
+export type ConsoleClass = {
+	read new: (runtime: Runtime, settings: ClientSettings, toggled: Signal.Signal<boolean>) -> Console,
+}
 
 return {}

@@ -4,47 +4,46 @@
 -- until the probe finished and returns nil when data stores are unavailable (unpublished place,
 -- API access off).
 
---- Services ---
-const DataStoreService = game:GetService("DataStoreService")
-const RunService = game:GetService("RunService")
+----- Services -----
+const DataStoreService = game:GetService "DataStoreService"
+const RunService = game:GetService "RunService"
 
---- Typedef ---
-const Core = require("../../Typedef/Core")
-type DataStoreOptions = Core.DataStoreOptions
-
---- Dependencies ---
+----- Shared -----
 const Limits = require("../../Constants/Limits")
 const Messages = require("../../Constants/Messages")
 const Names = require("../../Constants/Names")
+const Log = require("./Log")
 
---- Types ---
+----- Types -----
+const Core = require("../../Typedef/Core")
+type DataStoreOptions = Core.DataStoreOptions
+
 export type Settings = {
 	read Name: string,
 	read KeyPrefix: string,
 	read GlobalNamespace: string,
 }
 
---- Constants ---
--- `Configure` is reached through `Server.Start`, so the developer's call is one frame further up.
-const ERROR_LEVEL = Limits.CALLER_ERROR_LEVEL + 1
+----- CONFIG -----
+-- `Configure` is reached through `Server.Start`, so the developer's call is one frame above `Fail`'s default.
+const ERROR_LEVEL = Limits.CALLER_ERROR_LEVEL
 
---- State ---
-local settings: Settings = table.freeze({
+----- variables -----
+local settings: Settings = table.freeze {
 	Name = Names.Persistence.DATA_STORE,
 	KeyPrefix = Names.Persistence.VAR_NAMESPACE_PREFIX,
 	GlobalNamespace = Names.Persistence.VAR_GLOBAL_NAMESPACE,
-})
+}
 
 local probeStarted = false
 local probed = false
 local dataStore: GlobalDataStore? = nil
 const waiting: { thread } = {}
 
---- Functions ---
-const function Fail(message: string): never
-	error(`{Names.LOG_PREFIX} {message}`, ERROR_LEVEL)
-end
+----- Fn Refs -----
+const Fail = Log.Fail
 
+----- Helpers -----
 const function Probe(name: string)
 	const store = DataStoreService:GetDataStore(name)
 	const ok = pcall(store.GetAsync, store, Names.Persistence.DATA_STORE_PROBE_KEY, nil)
@@ -68,35 +67,37 @@ const DataStore = {}
 ]]
 function DataStore.Configure(options: DataStoreOptions?)
 	if probeStarted then
-		Fail(Messages.Errors.DATA_STORE_CONFIGURED_TOO_LATE)
+		Fail(Messages.Errors.DATA_STORE_CONFIGURED_TOO_LATE, ERROR_LEVEL)
 	end
 
 	const given: DataStoreOptions = options or {}
 
-	const provided = {
+	-- `unknown`, not `string`: these come from the developer and are only checked below.
+	const provided: { [string]: unknown } = {
 		Name = given.Name,
 		KeyPrefix = given.KeyPrefix,
 		GlobalNamespace = given.GlobalNamespace,
 	}
 
-	for field, value in provided :: { [string]: string } do
+	for field, value in provided do
 		if typeof(value) ~= "string" or value == "" then
 			Fail(
 				Messages.Errors.INVALID_DATA_STORE_OPTION(
 					field,
 					if typeof(value) == "string" then "empty string" else typeof(value)
-				)
+				),
+				ERROR_LEVEL
 			)
 		end
 	end
 
-	settings = table.freeze({
+	settings = table.freeze {
 		Name = if given.Name ~= nil then given.Name else Names.Persistence.DATA_STORE,
 		KeyPrefix = if given.KeyPrefix ~= nil then given.KeyPrefix else Names.Persistence.VAR_NAMESPACE_PREFIX,
 		GlobalNamespace = if given.GlobalNamespace ~= nil
 			then given.GlobalNamespace
 			else Names.Persistence.VAR_GLOBAL_NAMESPACE,
-	})
+	}
 end
 
 --[[

@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Var = require("../../Commands/Utility/Var")
 const StoredKey = require("../../Commands/Shared/StoredKey")
@@ -7,14 +7,14 @@ const DataStore = require("../../Core/Util/DataStore")
 const Messages = require("../../Constants/Messages")
 const Syntax = require("../../Constants/Syntax")
 
------ Functions -----
+----- Helpers -----
 const function Stringify(value: unknown): string
 	if value == nil then
 		return ""
 	end
 	if typeof(value) == "table" then
 		const parts: { string } = {}
-		for _, entry in value :: { unknown } do
+		for _, entry in value do
 			table.insert(parts, tostring(entry))
 		end
 		return table.concat(parts, Syntax.Separators.LIST)

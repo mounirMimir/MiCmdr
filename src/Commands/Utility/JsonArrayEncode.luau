@@ -1,8 +1,8 @@
 --!strict
 ----- Services -----
-const HttpService = game:GetService("HttpService")
+const HttpService = game:GetService "HttpService"
 
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -16,9 +16,9 @@ const List = Argument.new(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	List = List,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "json-array-encode",
 		Description = "Encodes a comma-separated list into a JSON array.",
 		Group = Groups.DEFAULT_UTIL,
@@ -26,5 +26,5 @@ return table.freeze({
 		Client = function(context)
 			return HttpService:JSONEncode(string.split(context:Get(List), Syntax.Separators.LIST))
 		end,
-	}),
-})
+	},
+}

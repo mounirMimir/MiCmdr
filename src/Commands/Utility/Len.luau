@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -14,9 +14,9 @@ const List = Argument.new(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	List = List,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "len",
 		Description = "Returns the length of a comma-separated list.",
 		Group = Groups.DEFAULT_UTIL,
@@ -28,5 +28,5 @@ return table.freeze({
 			end
 			return tostring(#string.split(list, Syntax.Separators.LIST))
 		end,
-	}),
-})
+	},
+}

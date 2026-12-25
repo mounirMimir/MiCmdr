@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -12,9 +12,9 @@ const Text = Argument.new(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Text = Text,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "echo",
 		Aliases = { "=" },
 		Description = "Echoes your text back to you.",
@@ -23,5 +23,5 @@ return table.freeze({
 		Client = function(context)
 			return context:Get(Text)
 		end,
-	}),
-})
+	},
+}

@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Respawn = require("../../Commands/Admin/Respawn")
 const Responses = require("../../Constants/Responses")

@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Announce = require("../../Commands/Admin/Announce")
 const Names = require("../../Constants/Names")

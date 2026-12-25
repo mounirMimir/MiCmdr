@@ -1,15 +1,15 @@
 --!strict
 -- Builds argument type definitions. Exposed publicly as `MiCmdr.Type`.
 
------ Dependencies -----
+----- Shared -----
 const Core = require("../Typedef/Core")
 const Messages = require("../Constants/Messages")
 const Limits = require("../Constants/Limits")
-const Names = require("../Constants/Names")
 const Patterns = require("../Constants/Patterns")
 const Syntax = require("../Constants/Syntax")
 const Fuzzy = require("./Util/Fuzzy")
 const Text = require("./Util/Text")
+const Log = require("./Util/Log")
 
 ----- Types -----
 type TypeSpec<T, P> = Core.TypeSpec<T, P>
@@ -36,12 +36,12 @@ export type TypeBuilder = {
 		prefix: string,
 		prefixedType: TypeDefinition<any, P>
 	) -> TypeDefinition<T, P>,
-	read Union: <P, Q>(
+	read Union: <T, P, U, Q>(
 		name: string,
-		base: TypeDefinition<any, P>,
+		base: TypeDefinition<T, P>,
 		prefix: string,
-		alternate: TypeDefinition<any, Q>
-	) -> TypeDefinition<any, P | Q>,
+		alternate: TypeDefinition<U, Q>
+	) -> TypeDefinition<T, P | Q>,
 	read Enum: (name: string, values: { string }) -> TypeDefinition<{ string }, string>,
 	read NamedEnum: <V>(
 		name: string,
@@ -55,21 +55,18 @@ export type TypeBuilder = {
 	read HasAny: <V>(values: { V }) -> boolean,
 }
 
------ Constants -----
+----- CONFIG -----
 const ERROR_LEVEL = Limits.CALLER_ERROR_LEVEL
 const EXPECTED_NAME = "string"
 const FIRST = 1
 
------ Functions -----
+----- Helpers -----
 const function AssertName(name: string)
 	if typeof(name) ~= "string" then
-		error(
-			`{Names.LOG_PREFIX} {Messages.Errors.INVALID_ARGUMENT(Limits.FIRST_ARGUMENT, EXPECTED_NAME, typeof(name))}`,
-			ERROR_LEVEL
-		)
+		Log.Fail(Messages.Errors.INVALID_ARGUMENT(Limits.FIRST_ARGUMENT, EXPECTED_NAME, typeof(name)), ERROR_LEVEL)
 	end
 	if not string.find(name, Patterns.TYPE_NAME) then
-		error(`{Names.LOG_PREFIX} {Messages.Errors.INVALID_TYPE_NAME(name)}`, ERROR_LEVEL)
+		Log.Fail(Messages.Errors.INVALID_TYPE_NAME(name), ERROR_LEVEL)
 	end
 end
 
@@ -154,12 +151,12 @@ end
 	A new type that behaves like `base`, but switches to `alternate` when the value starts
 	with `prefix`. The parsed value is either type.
 ]]
-function Type.Union<P, Q>(
+function Type.Union<T, P, U, Q>(
 	name: string,
-	base: TypeDefinition<any, P>,
+	base: TypeDefinition<T, P>,
 	prefix: string,
-	alternate: TypeDefinition<any, Q>
-): TypeDefinition<any, P | Q>
+	alternate: TypeDefinition<U, Q>
+): TypeDefinition<T, P | Q>
 	AssertName(name)
 
 	const prefixes = table.clone(base.Prefixes)
@@ -168,21 +165,19 @@ function Type.Union<P, Q>(
 		Type = alternate,
 	})
 
-	return Build(
-		name,
-		{
-			DisplayName = name,
-			Listable = base.Listable,
-			Transform = base.Transform,
-			Validate = base.Validate,
-			ValidateOnce = base.ValidateOnce,
-			Autocomplete = base.Autocomplete,
-			Parse = base.Parse,
-			Default = base.Default,
-			OperatorAliases = base.OperatorAliases,
-		} :: TypeSpec<any, P | Q>,
-		prefixes
-	)
+	-- Annotated so `base.Parse` (returning P) is checked as returning P | Q.
+	const spec: TypeSpec<T, P | Q> = {
+		DisplayName = name,
+		Listable = base.Listable,
+		Transform = base.Transform,
+		Validate = base.Validate,
+		ValidateOnce = base.ValidateOnce,
+		Autocomplete = base.Autocomplete,
+		Parse = base.Parse,
+		Default = base.Default,
+		OperatorAliases = base.OperatorAliases,
+	}
+	return Build(name, spec, prefixes)
 end
 
 --[[
@@ -285,4 +280,6 @@ Type.FirstOf = FirstOf
 Type.HasAny = HasAny
 
 ----- Return -----
+-- A cast, not an annotation: the solver can't prove the generic methods equal to TypeBuilder's,
+-- even though their signatures are identical. There is no runtime value here to narrow.
 return table.freeze(Type) :: TypeBuilder

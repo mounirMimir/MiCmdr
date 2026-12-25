@@ -4,55 +4,46 @@
 --   Client:SetPlaceName("Lobby")
 
 ----- Services -----
-const RunService = game:GetService("RunService")
+const RunService = game:GetService "RunService"
 
------ Typedef -----
+----- Packages -----
+const Signal = require("../roblox_packages/Signal")
+
+----- Shared -----
+const RuntimeClass = require("./Core/Runtime")
+const ActiveRuntime = require("./Core/ActiveRuntime")
+const Manifest = require("./Core/Manifest")
+const Log = require("./Core/Util/Log")
+const RemoteTransport = require("./Transport")
+const BuiltInTypes = require("./Types")
+const DefaultCommands = require("./Commands")
+const Defaults = require("./Constants/Defaults")
+const Messages = require("./Constants/Messages")
+const ConsoleClass = require("@self/Interface/Console")
+const CreateEventHandlers = require("@self/EventHandlers")
+
+----- Types -----
 const Core = require("./Typedef/Core")
 const ClientTypes = require("./Typedef/Client")
 
+type Runtime = Core.Runtime
 type LineOptions = Core.LineOptions
+type EventHandler = Core.EventHandler
 type CmdrClient = ClientTypes.CmdrClient
 type ClientOptions = ClientTypes.ClientOptions
 type ClientSettings = ClientTypes.ClientSettings
 type Console = ClientTypes.Console
 
------ Dependencies -----
-const Signal = require("../roblox_packages/Signal")
-const RuntimeClass = require("./Core/Runtime")
-const ActiveRuntime = require("./Core/ActiveRuntime")
-const Manifest = require("./Core/Manifest")
-const RemoteTransport = require("./Transport/Remote")
-const BuiltInTypes = require("./Types")
-const DefaultCommands = require("./Commands")
-const Limits = require("./Constants/Limits")
-const Defaults = require("./Constants/Defaults")
-const Messages = require("./Constants/Messages")
-const Names = require("./Constants/Names")
-const ConsoleClass = require("@self/Interface/Console")
-const CreateEventHandlers = require("@self/EventHandlers")
-
-type RuntimeInternal = RuntimeClass.RuntimeInternal
-
-type PrivateAttributes = {
-	_Runtime: RuntimeInternal,
-	_Console: Console,
-	_Settings: ClientSettings,
-}
-
-type CmdrClientInternal = CmdrClient & PrivateAttributes
-
------ Constants -----
+----- CONFIG -----
 const REALM = "MiCmdr.Client"
-const ERROR_LEVEL = Limits.CALLER_ERROR_LEVEL
 
------ State -----
+----- variables -----
 local started: CmdrClient? = nil
 
------ Functions -----
-const function Fail(message: string): never
-	error(`{Names.LOG_PREFIX} {message}`, ERROR_LEVEL)
-end
+----- Fn Refs -----
+const Fail = Log.Fail
 
+----- Helpers -----
 const function CreateSettings(options: ClientOptions?): ClientSettings
 	const given: ClientOptions = options or {}
 
@@ -68,10 +59,10 @@ const function CreateSettings(options: ClientOptions?): ClientSettings
 	}
 end
 
-const function ObserveManifest(runtime: RuntimeInternal)
+const function ObserveManifest(runtime: Runtime)
 	const registry = runtime.Registry
 
-	Manifest.Observe({
+	Manifest.Observe {
 		OnHookModule = function(module: ModuleScript)
 			registry:RegisterHookModule(module)
 		end,
@@ -81,7 +72,7 @@ const function ObserveManifest(runtime: RuntimeInternal)
 		OnDefaultCommand = function(name: string)
 			const command = DefaultCommands.ByName[name]
 			if command == nil then
-				warn(`{Names.LOG_PREFIX} {Messages.Errors.UNKNOWN_DEFAULT_COMMAND(name)}`)
+				Log.Warn(Messages.Errors.UNKNOWN_DEFAULT_COMMAND(name))
 				return
 			end
 			registry:RegisterCommand(command, true)
@@ -89,61 +80,59 @@ const function ObserveManifest(runtime: RuntimeInternal)
 		OnCommandModule = function(module: ModuleScript)
 			registry:RegisterCommandModule(module)
 		end,
-	})
+	}
 end
 
------ Class -----
-const PublicMethods: ClientTypes.CmdrClientPublicMethods<CmdrClientInternal> = {
-	SetEnabled = function(self, enabled)
-		self._Settings.Enabled = enabled
-		if not enabled then
-			self._Console:Hide()
-		end
-	end,
-
-	SetActivationKeys = function(self, keys)
-		self._Settings.ActivationKeys = table.clone(keys)
-		self._Console:BindActivationKeys()
-	end,
-
-	SetActivationUnlocksMouse = function(self, enabled)
-		self._Settings.ActivationUnlocksMouse = enabled
-		self._Console:UpdateMouseUnlock()
-	end,
-
-	SetMashToEnable = function(self, enabled)
-		self._Settings.MashToEnable = enabled
-	end,
-
-	SetHideOnLostFocus = function(self, enabled)
-		self._Settings.HideOnLostFocus = enabled
-	end,
-
-	SetPlaceName = function(self, name)
-		self._Settings.PlaceName = name
-		self._Console:UpdatePrompt()
-	end,
-
-	Show = function(self)
-		self._Console:Show()
-	end,
-
-	Hide = function(self)
+----- Methods -----
+const function SetEnabled(self: CmdrClient, enabled: boolean)
+	self._Settings.Enabled = enabled
+	if not enabled then
 		self._Console:Hide()
-	end,
+	end
+end
 
-	Toggle = function(self)
-		self._Console:Toggle()
-	end,
+const function SetActivationKeys(self: CmdrClient, keys: { Enum.KeyCode })
+	self._Settings.ActivationKeys = table.clone(keys)
+	self._Console:BindActivationKeys()
+end
 
-	IsVisible = function(self)
-		return self._Console:IsVisible()
-	end,
+const function SetActivationUnlocksMouse(self: CmdrClient, enabled: boolean)
+	self._Settings.ActivationUnlocksMouse = enabled
+	self._Console:UpdateMouseUnlock()
+end
 
-	HandleEvent = function(self, event, handler)
-		self._Runtime:__SetEventHandler(event, handler)
-	end,
-}
+const function SetMashToEnable(self: CmdrClient, enabled: boolean)
+	self._Settings.MashToEnable = enabled
+end
+
+const function SetHideOnLostFocus(self: CmdrClient, enabled: boolean)
+	self._Settings.HideOnLostFocus = enabled
+end
+
+const function SetPlaceName(self: CmdrClient, name: string)
+	self._Settings.PlaceName = name
+	self._Console:UpdatePrompt()
+end
+
+const function Show(self: CmdrClient)
+	self._Console:Show()
+end
+
+const function Hide(self: CmdrClient)
+	self._Console:Hide()
+end
+
+const function Toggle(self: CmdrClient)
+	self._Console:Toggle()
+end
+
+const function IsVisible(self: CmdrClient): boolean
+	return self._Console:IsVisible()
+end
+
+const function HandleEvent(self: CmdrClient, event: string, handler: EventHandler)
+	self.Runtime._EventHandlers[event] = handler
+end
 
 ----- Client -----
 const Client = {}
@@ -165,23 +154,23 @@ function Client.Start(options: ClientOptions?): CmdrClient
 	ActiveRuntime.Set(runtime)
 
 	const transport = (if options and options.Transport then options.Transport else RemoteTransport).CreateClient()
-	runtime:__SetClientTransport(transport)
+	runtime._ClientTransport = transport
 
 	const settings = CreateSettings(options)
 	const toggled: Signal.Signal<boolean> = Signal.new()
 	const console = ConsoleClass.new(runtime, settings, toggled)
-	runtime:__SetInterface(console)
+	runtime._Interface = console
 
-	const handlers = CreateEventHandlers({
+	const handlers = CreateEventHandlers {
 		AddLine = function(text: string, lineOptions: LineOptions?)
 			console:AddLine(text, lineOptions)
 		end,
 		RunBeforeCommandRegisterHooks = function()
 			runtime.Dispatcher:RunBeforeCommandRegisterHooks()
 		end,
-	})
+	}
 	for event, handler in handlers do
-		runtime:__SetEventHandler(event, handler)
+		runtime._EventHandlers[event] = handler
 	end
 
 	transport:SetEventHandler(function(event: string, ...: any)
@@ -194,27 +183,26 @@ function Client.Start(options: ClientOptions?): CmdrClient
 	runtime.Registry:RegisterTypes(BuiltInTypes.All)
 	task.spawn(ObserveManifest, runtime)
 
-	const self: CmdrClientInternal = {
+	const self: CmdrClient = {
 		Runtime = runtime,
 		Registry = runtime.Registry,
 		Dispatcher = runtime.Dispatcher,
 		Toggled = toggled,
 
-		_Runtime = runtime,
 		_Console = console,
 		_Settings = settings,
 
-		SetEnabled = PublicMethods.SetEnabled,
-		SetActivationKeys = PublicMethods.SetActivationKeys,
-		SetActivationUnlocksMouse = PublicMethods.SetActivationUnlocksMouse,
-		SetMashToEnable = PublicMethods.SetMashToEnable,
-		SetHideOnLostFocus = PublicMethods.SetHideOnLostFocus,
-		SetPlaceName = PublicMethods.SetPlaceName,
-		Show = PublicMethods.Show,
-		Hide = PublicMethods.Hide,
-		Toggle = PublicMethods.Toggle,
-		IsVisible = PublicMethods.IsVisible,
-		HandleEvent = PublicMethods.HandleEvent,
+		SetEnabled = SetEnabled,
+		SetActivationKeys = SetActivationKeys,
+		SetActivationUnlocksMouse = SetActivationUnlocksMouse,
+		SetMashToEnable = SetMashToEnable,
+		SetHideOnLostFocus = SetHideOnLostFocus,
+		SetPlaceName = SetPlaceName,
+		Show = Show,
+		Hide = Hide,
+		Toggle = Toggle,
+		IsVisible = IsVisible,
+		HandleEvent = HandleEvent,
 	}
 	started = self
 

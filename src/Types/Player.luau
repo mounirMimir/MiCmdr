@@ -1,8 +1,16 @@
 --!strict
 ----- Services -----
-const Players = game:GetService("Players")
+const Players = game:GetService "Players"
 
------ Typedef -----
+----- Shared -----
+const Type = require("../Core/Type")
+const Fuzzy = require("../Core/Util/Fuzzy")
+const Log = require("../Core/Util/Log")
+const Messages = require("../Constants/Messages")
+const Patterns = require("../Constants/Patterns")
+const Syntax = require("../Constants/Syntax")
+
+----- Types -----
 const Core = require("../Typedef/Core")
 type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
 type AutocompleteOptions = Core.AutocompleteOptions
@@ -12,29 +20,29 @@ type PlayerIdValue = {
 	read Matches: { Player },
 }
 
------ Dependencies -----
-const Type = require("../Core/Type")
-const Fuzzy = require("../Core/Util/Fuzzy")
-const Messages = require("../Constants/Messages")
-const Patterns = require("../Constants/Patterns")
-const Syntax = require("../Constants/Syntax")
-
------ Constants -----
+----- CONFIG -----
 const Operators = Syntax.ArgumentOperators
 const Aliases = Syntax.OperatorAliases
 const PLAYER_DISPLAY_NAME = "Full Player Name"
+const MISS_TTL_SECONDS = 60
+-- Part of the error Roblox raises when nobody has the username.
+const UNKNOWN_USER_ERROR = "Unknown user"
+const UNVALIDATED_PLAYER_ID = Log.Format(Messages.Errors.UNVALIDATED_PARSE "playerId")
 
-const PLAYER_OPERATOR_ALIASES = table.freeze({
+const PLAYER_OPERATOR_ALIASES: { [string]: string } = {
 	[Aliases.ME] = Operators.ME,
 	[Aliases.ALL] = Operators.ALL,
 	[Aliases.OTHERS] = Operators.OTHERS,
 	[Aliases.RANDOM] = Operators.RANDOM,
-})
+}
+-- Frozen after the annotation, since `table.freeze` on the literal would type it read-only.
+table.freeze(PLAYER_OPERATOR_ALIASES)
 
------ State -----
+----- variables -----
 const userIdCache: { [string]: number } = {}
+const missCache: { [string]: number } = {}
 
------ Functions -----
+----- Helpers -----
 const function FindPlayers(text: string, _executor: Player): { Player }
 	return Fuzzy.Named(Players:GetPlayers(), Fuzzy.InstanceName)(text)
 end
@@ -47,30 +55,53 @@ const function ExecutorName(executor: Player): string
 	return executor.Name
 end
 
-const function GetUserId(text: string): number?
+const function RememberMiss(username: string)
+	const now = os.clock()
+	for name, expiresAt in missCache do
+		if expiresAt <= now then
+			missCache[name] = nil
+		end
+	end
+	missCache[username] = now + MISS_TTL_SECONDS
+end
+
+-- Returns the id, or nil and the reason there is none.
+const function GetUserId(text: string): (number?, string?)
 	const username = string.match(text, Patterns.USERNAME_IN_DISPLAY) or text
 
 	const cached = userIdCache[username]
 	if cached then
-		return cached
+		return cached, nil
 	end
 
 	const player = Players:FindFirstChild(username)
-	if player and player:IsA("Player") then
+	if player and player:IsA "Player" then
 		userIdCache[username] = player.UserId
-		return player.UserId
+		return player.UserId, nil
 	end
 
-	const success, userId = pcall(Players.GetUserIdFromNameAsync, Players, username)
-	if not success then
-		return nil
+	const missUntil = missCache[username]
+	if missUntil and os.clock() < missUntil then
+		return nil, Messages.Validation.NO_PLAYER
 	end
 
-	userIdCache[username] = userId
-	return userId
+	const success, result = pcall(Players.GetUserIdFromNameAsync, Players, username)
+	if success then
+		userIdCache[username] = result
+		return result, nil
+	end
+
+	-- Any other failure, such as throttling, can pass, so it is neither remembered nor reported as
+	-- a missing player.
+	if string.find(tostring(result), UNKNOWN_USER_ERROR, 1, true) == nil then
+		return nil, Messages.Validation.PLAYER_LOOKUP_FAILED
+	end
+
+	RememberMiss(username)
+	return nil, Messages.Validation.NO_PLAYER
 end
 
------ Types -----
+----- Type Definitions -----
 const PlayerType: TypeDefinition<{ Player }, Player> = Type.Define("player", {
 	Transform = FindPlayers,
 	Validate = function(players: { Player }): (boolean, string?)
@@ -93,22 +124,26 @@ const PlayerIdType: TypeDefinition<PlayerIdValue, number> = Type.Define("playerI
 		}
 	end,
 	ValidateOnce = function(value: PlayerIdValue): (boolean, string?)
-		return GetUserId(value.Text) ~= nil, Messages.Validation.NO_PLAYER
+		const userId, reason = GetUserId(value.Text)
+		return userId ~= nil, reason
 	end,
 	Autocomplete = function(value: PlayerIdValue): ({ string }, AutocompleteOptions?)
 		return PlayerNames(value.Matches)
 	end,
 	Parse = function(value: PlayerIdValue): number
-		return GetUserId(value.Text) :: number
+		-- ValidateOnce looked the id up already, so this is a cache hit.
+		const userId = GetUserId(value.Text)
+		assert(userId, UNVALIDATED_PLAYER_ID)
+		return userId
 	end,
 	Default = ExecutorName,
 	OperatorAliases = PLAYER_OPERATOR_ALIASES,
 })
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	Player = PlayerType,
 	Players = Type.Listable("players", PlayerType),
 	PlayerId = PlayerIdType,
 	PlayerIds = Type.Listable("playerIds", PlayerIdType),
-})
+}

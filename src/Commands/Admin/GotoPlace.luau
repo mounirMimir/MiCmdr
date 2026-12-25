@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -25,11 +25,11 @@ const JobId = Argument.Optional(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Players = Players,
 	PlaceId = PlaceId,
 	JobId = JobId,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "goto-place",
 		Description = "Teleport to a Roblox place.",
 		Group = Groups.DEFAULT_ADMIN,
@@ -38,5 +38,5 @@ return table.freeze({
 			'alias "rejoin|Rejoin this place. You might end up in a different server." goto-place $1{players|Players|The players to teleport.} ${get-player-place-instance ${me} PlaceId}',
 		},
 		Arguments = { Players, PlaceId, JobId },
-	}),
-})
+	},
+}

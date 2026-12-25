@@ -1,15 +1,17 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
 const Groups = require("../../Constants/Groups")
 const Guards = require("../../Guards")
 const Names = require("../../Constants/Names")
+const Messages = require("../../Constants/Messages")
 const Responses = require("../../Constants/Responses")
+const Log = require("../../Core/Util/Log")
 const Raycast = require("../Shared/Raycast")
 
------ Constants -----
+----- CONFIG -----
 -- Landing as far past the wall as the wall is from you.
 const MIRROR_FACTOR = 2
 const NO_EXTRA_DISTANCE = 0
@@ -21,9 +23,9 @@ const ExtraDistance = Argument.Default(Types.Number, NO_EXTRA_DISTANCE, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	ExtraDistance = ExtraDistance,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "thru",
 		Aliases = { "t", "through" },
 		Description = "Teleports you through whatever your mouse is hovering over, placing you equidistantly from the wall.",
@@ -31,8 +33,14 @@ return table.freeze({
 		Guards = { Guards.ExecutorHasCharacter },
 		Arguments = { ExtraDistance },
 		Client = function(context)
-			const character = context.Executor.Character :: Model
-			const rootPart = character:FindFirstChild(Names.Instances.HUMANOID_ROOT_PART) :: BasePart
+			-- The guard checked the character before the command ran, but it can die or respawn since.
+			const character = context.Executor.Character
+			const rootPart = if character then character:FindFirstChild(Names.Instances.HUMANOID_ROOT_PART) else nil
+			if character == nil or rootPart == nil or not rootPart:IsA "BasePart" then
+				Log.Warn(Messages.Warnings.NO_CHARACTER(context.Name, context.Executor.Name))
+				return Messages.Guards.NO_CHARACTER_SELF
+			end
+
 			const result, mouse = Raycast(context.Executor, character)
 
 			if result == nil then
@@ -46,5 +54,5 @@ return table.freeze({
 			character:MoveTo(offset * MIRROR_FACTOR + direction * context:Get(ExtraDistance) + origin)
 			return Responses.Debug.THRU
 		end,
-	}),
-})
+	},
+}

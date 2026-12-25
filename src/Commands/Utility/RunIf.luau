@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
@@ -11,8 +11,20 @@ const CommandString = require("../../Core/Util/CommandString")
 -- Returns the text to run when the condition holds, or nil.
 type Condition = (text: string, argument: string) -> string?
 
------ Constants -----
-const CONDITIONS: { [string]: Condition } = table.freeze({
+----- Helpers -----
+-- A numeric condition. When either side is not a number the condition fails rather than erroring.
+const function NumberCondition(compare: (argument: number, text: number) -> boolean): Condition
+	return function(text: string, argument: string): string?
+		const left, right = tonumber(argument), tonumber(text)
+		if left == nil or right == nil then
+			return nil
+		end
+		return if compare(left, right) then text else nil
+	end
+end
+
+----- CONFIG -----
+const CONDITIONS: { [string]: Condition } = {
 	startsWith = function(text: string, argument: string): string?
 		return if string.sub(text, 1, #argument) == argument then string.sub(text, #argument + 1) else nil
 	end,
@@ -31,22 +43,24 @@ const CONDITIONS: { [string]: Condition } = table.freeze({
 	notEquals = function(text: string, argument: string): string?
 		return if text ~= argument then text else nil
 	end,
-	greaterThan = function(text: string, argument: string): string?
-		return if (tonumber(argument) :: number) > (tonumber(text) :: number) then text else nil
-	end,
-	lessThan = function(text: string, argument: string): string?
-		return if (tonumber(argument) :: number) < (tonumber(text) :: number) then text else nil
-	end,
-	greaterThanOrEqual = function(text: string, argument: string): string?
-		return if (tonumber(argument) :: number) >= (tonumber(text) :: number) then text else nil
-	end,
-	lessThanOrEqual = function(text: string, argument: string): string?
-		return if (tonumber(argument) :: number) <= (tonumber(text) :: number) then text else nil
-	end,
+	greaterThan = NumberCondition(function(argument: number, text: number): boolean
+		return argument > text
+	end),
+	lessThan = NumberCondition(function(argument: number, text: number): boolean
+		return argument < text
+	end),
+	greaterThanOrEqual = NumberCondition(function(argument: number, text: number): boolean
+		return argument >= text
+	end),
+	lessThanOrEqual = NumberCondition(function(argument: number, text: number): boolean
+		return argument <= text
+	end),
 	length = function(text: string, argument: string): string?
 		return if #text == tonumber(argument) then text else nil
 	end,
-})
+}
+-- Frozen after the annotation, since `table.freeze` on the literal would type it read-only.
+table.freeze(CONDITIONS)
 
 const CONDITION_NAMES: { string } = {}
 for name in CONDITIONS do
@@ -54,7 +68,9 @@ for name in CONDITIONS do
 end
 table.sort(CONDITION_NAMES)
 
------ Types -----
+const COMMAND_ARGUMENT = 4
+
+----- Type Definitions -----
 const ConditionType = Type.Enum("conditionFunction", CONDITION_NAMES)
 
 ----- Arguments -----
@@ -79,12 +95,12 @@ const CommandToRun = Argument.Optional(Types.String, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Condition = Condition,
 	Argument = ConditionArgument,
 	TestAgainst = TestAgainst,
 	CommandToRun = CommandToRun,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "runif",
 		Description = "Runs a given command string if a certain condition is met.",
 		Group = Groups.DEFAULT_UTIL,
@@ -96,8 +112,13 @@ return table.freeze({
 				return ""
 			end
 
+			-- An empty command, such as an unset variable, was still given. Falling back to the tested
+			-- text would run that text as a command.
+			const isOmitted = context:GetArgument(COMMAND_ARGUMENT) == nil
+			const commandText = context:Get(CommandToRun) or (if isOmitted then text else "")
+
 			const dispatcher = context.Cmdr.Dispatcher
-			return dispatcher:EvaluateAndRun(CommandString.RunEmbedded(dispatcher, context:Get(CommandToRun) or text))
+			return dispatcher:EvaluateAndRun(CommandString.RunEmbedded(dispatcher, commandText))
 		end,
-	}),
-})
+	},
+}

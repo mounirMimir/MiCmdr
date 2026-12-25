@@ -1,9 +1,9 @@
 --!strict
---- Types ---
+----- Types -----
 export type Unlock = () -> ()
 export type Lock = () -> Unlock
 
---- Constants ---
+----- CONFIG -----
 const FIRST = 1
 
 --[[

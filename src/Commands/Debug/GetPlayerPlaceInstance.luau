@@ -1,5 +1,5 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Type = require("../../Core/Type")
@@ -7,10 +7,10 @@ const Types = require("../../Types").Types
 const Groups = require("../../Constants/Groups")
 const Responses = require("../../Constants/Responses")
 
------ Constants -----
+----- CONFIG -----
 const Debug = Responses.Debug
 
------ Types -----
+----- Type Definitions -----
 const FormatType = Type.Enum("placeInstanceFormat", { Debug.FORMAT_BOTH, Debug.FORMAT_PLACE_ID, Debug.FORMAT_JOB_ID })
 
 ----- Arguments -----
@@ -25,13 +25,13 @@ const Format = Argument.Default(FormatType, Debug.FORMAT_BOTH, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Player = Player,
 	Format = Format,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "get-player-place-instance",
 		Description = "Returns the target player's Place ID and the JobId separated by a space. Returns 0 if the player is offline or something else goes wrong.",
 		Group = Groups.DEFAULT_DEBUG,
 		Arguments = { Player, Format },
-	}),
-})
+	},
+}

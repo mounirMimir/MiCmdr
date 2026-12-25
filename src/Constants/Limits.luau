@@ -12,6 +12,10 @@
 
     ### Network
     - `INVOKE_TIMEOUT_SECONDS`: Maximum time a command invocation can take before timing out (60 seconds).
+    - `REQUEST_BURST`: Number of commands one player can send the server at once.
+    - `REQUESTS_PER_SECOND`: How fast a player's request allowance refills.
+    - `REQUEST_RETRY_SECONDS`: How long the client waits before resending a command the server refused as too many.
+    - `MAX_REQUEST_RETRIES`: How often the client resends such a command before giving up.
 
     ### Hooks
     - `DEFAULT_HOOK_PRIORITY`: Default priority assigned to hooks when none is specified.
@@ -27,6 +31,8 @@
     - `QUOTED_FORMAT`: Format string used to produce quoted strings.
 
     ### Built-in command limits
+    - `MAX_LIST_SEGMENTS`: Maximum number of values typed in a list argument.
+    - `MAX_DURATION_LENGTH`: Maximum length of a duration's text. Matching its pattern gets much slower with length.
     - `MAX_BAN_TARGETS`: Maximum number of targets that can be banned in a single operation.
     - `MAX_BAN_PUBLIC_REASON_LENGTH`: Maximum allowed length of a public ban reason.
     - `MAX_BAN_PRIVATE_REASON_LENGTH`: Maximum allowed length of a private ban reason.
@@ -52,7 +58,7 @@
     - `MINUTES_PER_HOUR`: Number of minutes in an hour.
     - `HOURS_PER_DAY`: Number of hours in a day.
 ]]
-return table.freeze({
+return table.freeze {
 	-- Errors
 	CALLER_ERROR_LEVEL = 3,
 	FUNCTION_ERROR_LEVEL = 2,
@@ -63,6 +69,10 @@ return table.freeze({
 
 	-- Network
 	INVOKE_TIMEOUT_SECONDS = 60,
+	REQUEST_BURST = 30,
+	REQUESTS_PER_SECOND = 10,
+	REQUEST_RETRY_SECONDS = 0.25,
+	MAX_REQUEST_RETRIES = 20,
 
 	-- Hooks
 	DEFAULT_HOOK_PRIORITY = 0,
@@ -78,6 +88,8 @@ return table.freeze({
 	QUOTED_FORMAT = "%q",
 
 	-- Built-in command limits
+	MAX_LIST_SEGMENTS = 100,
+	MAX_DURATION_LENGTH = 100,
 	MAX_BAN_TARGETS = 50,
 	MAX_BAN_PUBLIC_REASON_LENGTH = 400,
 	MAX_BAN_PRIVATE_REASON_LENGTH = 1000,
@@ -102,4 +114,4 @@ return table.freeze({
 	SECONDS_PER_YEAR = 31556926,
 	MINUTES_PER_HOUR = 60,
 	HOURS_PER_DAY = 24,
-})
+}

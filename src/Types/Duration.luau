@@ -1,7 +1,14 @@
 --!strict
 -- Durations such as `1d6h`, `30m` or `10s`, parsed to seconds.
 
------ Typedef -----
+----- Shared -----
+const Type = require("../Core/Type")
+const Fuzzy = require("../Core/Util/Fuzzy")
+const Log = require("../Core/Util/Log")
+const Limits = require("../Constants/Limits")
+const Messages = require("../Constants/Messages")
+
+----- Types -----
 const Core = require("../Typedef/Core")
 type TypeDefinition<T, P> = Core.TypeDefinition<T, P>
 type AutocompleteOptions = Core.AutocompleteOptions
@@ -18,14 +25,9 @@ type DurationValue = {
 	read MissingUnit: boolean,
 }
 
------ Dependencies -----
-const Type = require("../Core/Type")
-const Fuzzy = require("../Core/Util/Fuzzy")
-const Limits = require("../Constants/Limits")
-const Messages = require("../Constants/Messages")
-
------ Constants -----
-const UNITS: { read Unit } = table.freeze({
+----- CONFIG -----
+const UNVALIDATED = Log.Format(Messages.Errors.UNVALIDATED_PARSE "duration")
+const UNITS: { read Unit } = table.freeze {
 	{ Name = "Years", Seconds = Limits.SECONDS_PER_YEAR },
 	{ Name = "Months", Seconds = Limits.SECONDS_PER_MONTH },
 	{ Name = "Weeks", Seconds = Limits.SECONDS_PER_WEEK },
@@ -33,7 +35,7 @@ const UNITS: { read Unit } = table.freeze({
 	{ Name = "Hours", Seconds = Limits.SECONDS_PER_HOUR },
 	{ Name = "Minutes", Seconds = Limits.SECONDS_PER_MINUTE },
 	{ Name = "Seconds", Seconds = 1 },
-})
+}
 
 -- `m` alone means minutes, not months.
 const MINUTE_SHORTHAND = "m"
@@ -45,7 +47,7 @@ const COMPONENT_PARTS_PATTERN = "(-?%d+)(%a+)"
 const BARE_NUMBER_PATTERN = "-?%d+"
 const ENDING_UNIT_PATTERN = "^.*-?%d+(%a+)%s?$"
 
------ Functions -----
+----- Helpers -----
 const function UnitName(unit: Unit): string
 	return unit.Name
 end
@@ -57,7 +59,7 @@ const function Empty(text: string): DurationValue
 end
 
 const function ParseDuration(text: string): DurationValue
-	if text == "" then
+	if text == "" or #text > Limits.MAX_DURATION_LENGTH then
 		return Empty(text)
 	end
 
@@ -76,11 +78,10 @@ const function ParseDuration(text: string): DurationValue
 
 	for component in string.gmatch(text, COMPONENT_PATTERN) do
 		const rawNumber, rawUnit = string.match(component, COMPONENT_PARTS_PATTERN)
-		if rawNumber == nil or rawUnit == nil then
+		const amount = tonumber(rawNumber)
+		if amount == nil or rawUnit == nil then
 			continue
 		end
-
-		const amount = tonumber(rawNumber) :: number
 		lastNumber = amount
 
 		const matches = FindUnits(rawUnit, MATCH_START)
@@ -103,7 +104,7 @@ end
 
 -- Appends each unit to what was typed, singular when the last number is 1.
 const function SuggestUnits(units: { Unit }, value: DurationValue, startIndex: number): { string }
-	const results: { string } = table.create(#units)
+	const results = table.create(#units, "")
 	for index, unit in units do
 		const name = unit.Name
 		const suffix = if value.LastNumber == SINGULAR
@@ -114,7 +115,7 @@ const function SuggestUnits(units: { Unit }, value: DurationValue, startIndex: n
 	return results
 end
 
------ Types -----
+----- Type Definitions -----
 const DurationType: TypeDefinition<DurationValue, number> = Type.Define("duration", {
 	Transform = function(text: string, _executor: Player): DurationValue
 		return ParseDuration(text)
@@ -137,12 +138,14 @@ const DurationType: TypeDefinition<DurationValue, number> = Type.Define("duratio
 		return suggestions, nil
 	end,
 	Parse = function(value: DurationValue): number
-		return value.Seconds :: number
+		const seconds = value.Seconds
+		assert(seconds, UNVALIDATED)
+		return seconds
 	end,
 })
 
 ----- Return -----
-return table.freeze({
+return table.freeze {
 	Duration = DurationType,
 	Durations = Type.Listable("durations", DurationType),
-})
+}

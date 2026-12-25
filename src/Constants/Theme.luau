@@ -1,6 +1,6 @@
 --!strict
---- Colors ---
-const Colors = table.freeze({
+----- Colors -----
+const Colors = table.freeze {
 	TEXT = Color3.fromRGB(255, 255, 255),
 	TEXT_INVALID = Color3.fromRGB(255, 73, 73),
 	TEXT_PROCESSING = Color3.fromRGB(255, 223, 93),
@@ -18,10 +18,10 @@ const Colors = table.freeze({
 	HELP_TEXT = Color3.fromRGB(230, 230, 230),
 	BIND_OUTPUT = Color3.fromRGB(244, 92, 66),
 	ANNOUNCEMENT_RICH_TEXT = "rgb(249, 217, 56)",
-})
+}
 
---- Transparency ---
-const Transparency = table.freeze({
+----- Transparency -----
+const Transparency = table.freeze {
 	INVISIBLE = 1,
 	WINDOW = 0.4,
 	AUTOCOMPLETE = 0.5,
@@ -29,27 +29,27 @@ const Transparency = table.freeze({
 	ITEM_SELECTED = 0.5,
 	ITEM_IDLE = 1,
 	EDITOR = 0.05,
-})
+}
 
---- Fonts ---
-const Fonts = table.freeze({
+----- Fonts -----
+const Fonts = table.freeze {
 	CODE = Font.fromEnum(Enum.Font.Code),
 	TITLE = Font.fromEnum(Enum.Font.SourceSansBold),
 	TYPE = Font.fromEnum(Enum.Font.SourceSans),
 	DESCRIPTION = Font.fromEnum(Enum.Font.SourceSansLight),
-})
+}
 
---- Text Sizes ---
-const TextSizes = table.freeze({
+----- Text Sizes -----
+const TextSizes = table.freeze {
 	CODE = 14,
 	TITLE = 20,
 	TYPE = 15,
 	DESCRIPTION = 16,
 	EDITOR = 18,
-})
+}
 
---- Layout ---
-const Layout = table.freeze({
+----- Layout -----
+const Layout = table.freeze {
 	DISPLAY_ORDER = 1000,
 	WINDOW_POSITION = UDim2.new(0.025, 0, 0, 25),
 	WINDOW_WIDTH_SCALE = 0.95,
@@ -78,13 +78,13 @@ const Layout = table.freeze({
 	EDITOR_SIZE = UDim2.fromScale(0.5, 0.4),
 	EDITOR_ANCHOR = Vector2.new(0.5, 0.5),
 	EDITOR_BORDER = 20,
-})
+}
 
 --- Visual constants for the console and for colored command output.
-return table.freeze({
+return table.freeze {
 	Colors = Colors,
 	Transparency = Transparency,
 	Fonts = Fonts,
 	TextSizes = TextSizes,
 	Layout = Layout,
-})
+}

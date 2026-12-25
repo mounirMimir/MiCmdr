@@ -1,7 +1,7 @@
 --!strict
 -- Every public MiCmdr type, re-exported from one place.
 
------ Dependencies -----
+----- Shared -----
 const Core = require("@self/Core")
 const Client = require("@self/Client")
 
@@ -17,7 +17,7 @@ export type Realm = Core.Realm
 ----- Types -----
 export type TypeSpec<Transformed, Parsed> = Core.TypeSpec<Transformed, Parsed>
 export type TypeDefinition<Transformed, Parsed> = Core.TypeDefinition<Transformed, Parsed>
-export type ArgumentType<Parsed> = Core.ArgumentType<Parsed>
+export type ArgumentType<Transformed, Parsed> = Core.ArgumentType<Transformed, Parsed>
 export type AnyType = Core.AnyType
 export type PrefixEntry = Core.PrefixEntry
 

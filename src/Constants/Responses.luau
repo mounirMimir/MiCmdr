@@ -1,7 +1,6 @@
 --!strict
-
---- Admin ---
-const Admin = table.freeze({
+----- Admin -----
+const Admin = table.freeze {
 	NO_REASON = "No reason provided",
 	KICKED = function(count: number): string
 		return `Kicked {count} players.`
@@ -42,10 +41,10 @@ const Admin = table.freeze({
 	TELEPORTED_SOME = function(count: number, total: number): string
 		return `Teleported {count} of {total} players.`
 	end,
-})
+}
 
---- Debug ---
-const Debug = table.freeze({
+----- Debug -----
+const Debug = table.freeze {
 	BLINKED = "Blinked!",
 	THRU = "Thru the wall!",
 	THRU_NO_WALL = "Blinked (No wall found)!",
@@ -66,10 +65,10 @@ const Debug = table.freeze({
 	FORMAT_JOB_ID = "JobId",
 	EMPTY_PLACE_ID = "0",
 	EMPTY_JOB_ID = "-",
-})
+}
 
---- Utility ---
-const Utility = table.freeze({
+----- Utility -----
+const Utility = table.freeze {
 	BOUND = "Bound command to input.",
 	UNBOUND = "Unbound command from input.",
 	NOT_BOUND = "That input wasn't bound.",
@@ -87,10 +86,10 @@ const Utility = table.freeze({
 	TIMESTAMP = function(date: string, time: string): string
 		return `{date} {time}`
 	end,
-})
+}
 
---- Help ---
-const Help = table.freeze({
+----- Help -----
+const Help = table.freeze {
 	COMMAND = function(name: string): string
 		return `Command: {name}`
 	end,
@@ -137,12 +136,12 @@ Tips
 • Use the Tab key to autocomplete commands and suggestions
 • Easily select and copy command output
 ]],
-})
+}
 
 --- Output and fixed values of the built-in commands.
-return table.freeze({
+return table.freeze {
 	Admin = Admin,
 	Debug = Debug,
 	Utility = Utility,
 	Help = Help,
-})
+}

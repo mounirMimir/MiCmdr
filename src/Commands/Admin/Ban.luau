@@ -1,17 +1,30 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Argument = require("../../Core/Argument")
 const Types = require("../../Types").Types
 const Groups = require("../../Constants/Groups")
 const Guards = require("../../Guards")
 const Limits = require("../../Constants/Limits")
+const Messages = require("../../Constants/Messages")
+
+----- Types -----
+const Core = require("../../Typedef/Core")
+
+type CommandContext = Core.CommandContext
+type ArgumentContext = Core.ArgumentContext
+
+----- Helpers -----
+-- Banning yourself can lock the only admin out, leaving nobody in the game to undo it.
+const function NotSelf(context: CommandContext, userIds: { number }, _argument: ArgumentContext): string?
+	return if table.find(userIds, context.Executor.UserId) then Messages.Guards.BAN_SELF else nil
+end
 
 ----- Arguments -----
 const Players = Argument.new(Types.PlayerIds, {
 	Name = "Players",
 	Description = `The players to ban (max {Limits.MAX_BAN_TARGETS}).`,
-	Guards = { Guards.MaxArrayLength(Limits.MAX_BAN_TARGETS) },
+	Guards = { Guards.MaxArrayLength(Limits.MAX_BAN_TARGETS), NotSelf },
 })
 
 const Duration = Argument.new(Types.Duration, {
@@ -47,7 +60,7 @@ const ApplyDeviceBlock = Argument.Default(Types.Boolean, false, {
 })
 
 ----- Command -----
-return table.freeze({
+return table.freeze {
 	Players = Players,
 	Duration = Duration,
 	PublicReason = PublicReason,
@@ -55,7 +68,7 @@ return table.freeze({
 	ExcludeAltAccounts = ExcludeAltAccounts,
 	ApplyToUniverse = ApplyToUniverse,
 	ApplyDeviceBlock = ApplyDeviceBlock,
-	Command = Command.new({
+	Command = Command.new {
 		Name = "ban",
 		Description = "Bans a player or set of players.",
 		Group = Groups.DEFAULT_ADMIN,
@@ -68,5 +81,5 @@ return table.freeze({
 			ApplyToUniverse,
 			ApplyDeviceBlock,
 		},
-	}),
-})
+	},
+}

@@ -1,11 +1,11 @@
 --!strict
------ Dependencies -----
+----- Shared -----
 const Command = require("../../Core/Command")
 const Teleport = require("../../Commands/Admin/Teleport")
 const Limits = require("../../Constants/Limits")
 const Responses = require("../../Constants/Responses")
 
------ Functions -----
+----- Helpers -----
 const function TeleportCharacter(humanoid: Humanoid, character: Model, destination: CFrame): boolean
 	if humanoid.Sit then
 		const wasSeated = humanoid.SeatPart ~= nil
@@ -52,7 +52,7 @@ return Command.OnServer(Teleport.Command, function(context)
 
 	for _, player in players do
 		const character = player.Character
-		const humanoid = if character then character:FindFirstChildWhichIsA("Humanoid") else nil
+		const humanoid = if character then character:FindFirstChildWhichIsA "Humanoid" else nil
 		if character == nil or humanoid == nil then
 			continue
 		end
